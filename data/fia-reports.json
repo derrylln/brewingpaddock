@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-27T16:50:33.892Z",
+  "generatedAt": "2026-11-28T15:41:27.377Z",
   "event": {
     "name": "Qatar Grand Prix",
     "round": 22,
@@ -8,21 +8,21 @@
     "date": "2026-11-29"
   },
   "sourceUrl": "https://www.fia.com/documents/decision-documents/event/Qatar%20Grand%20Prix",
-  "latestPublishedAt": "2026-11-27T17:38:00+01:00",
+  "latestPublishedAt": "2026-11-28T12:46:00+01:00",
   "model": "gemini-3.5-flash-lite",
-  "read": "Oracle Red Bull Racing heads into the Qatar Grand Prix weekend under scrutiny after receiving a €30,000 fine for an unsafe pit release involving Isack Hadjar during practice. Meanwhile, Audi has introduced a revised front brake duct deflector to improve flow conditioning, and Alpine has utilized its second permitted team curfew exception of the season without penalty.",
+  "read": "Ahead of the Qatar Grand Prix, the FIA technical delegate confirmed all cars passed initial scrutineering, while Audi brings a front brake duct upgrade to improve flow conditioning. Meanwhile, the stewards have penalized Oracle Red Bull Racing €30,000 for an unsafe pit release during practice, and fined Audi's Nico Hulkenberg €500 for speeding in the pit lane.",
   "readSource": "ai",
-  "readCoveredAt": "2026-11-27T17:38:00+01:00",
+  "readCoveredAt": "2026-11-28T12:46:00+01:00",
   "teams": [
     {
       "team": "Oracle Red Bull Racing",
       "flag": "penalty",
-      "note": "Fined €30,000 for an unsafe pit release involving Isack Hadjar during practice."
+      "note": "Fined €30,000 for an unsafe pit release during practice."
     },
     {
       "team": "Audi Revolut F1 Team",
       "flag": "upgrade",
-      "note": "Brought a revised front brake duct deflector for improved flow conditioning."
+      "note": "Brings a revised front brake duct deflector and received a €500 pit lane speeding fine for Hulkenberg."
     },
     {
       "team": "BWT Alpine Formula One Team",
@@ -30,12 +30,158 @@
       "note": "Used their second of six allowed team curfew exceptions without penalty."
     },
     {
-      "team": "Cadillac Formula F1 Team",
+      "team": "Cadillac Formula 1 Team",
       "flag": "info",
-      "note": "Sergio Perez excused without penalty after arriving late to the Thursday press conference."
+      "note": "Sergio Perez was excused without penalty after arriving late to the Thursday press conference."
     }
   ],
   "documents": [
+    {
+      "id": "2026_qatar_grand_prix_-_curfew_0",
+      "doc": 27,
+      "title": "Curfew",
+      "url": "https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_curfew_0.pdf",
+      "publishedAt": "2026-11-28T12:46:00+01:00",
+      "publishedLabel": "28 Nov · 12:46",
+      "eventName": "Qatar Grand Prix",
+      "impact": "decision",
+      "team": "mclaren",
+      "teamLabel": "McLaren",
+      "drivers": [],
+      "headline": "Teams complete permitted late-night work without penalty",
+      "detail": "Personnel from McLaren and Red Bull used an allowed exception to work overnight at the track without facing penalties.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_qatar_grand_prix_-_post-qualifying_procedure",
+      "doc": 26,
+      "title": "Post-Qualifying Procedure",
+      "url": "https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_post-qualifying_procedure.pdf",
+      "publishedAt": "2026-11-28T12:44:00+01:00",
+      "publishedLabel": "28 Nov · 12:44",
+      "eventName": "Qatar Grand Prix",
+      "impact": "briefing",
+      "team": null,
+      "teamLabel": null,
+      "drivers": [],
+      "headline": "FIA outlines post-qualifying media and weighing procedures",
+      "detail": "The FIA issued instructions for the top three drivers regarding post-session interviews and official weight checks.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_qatar_grand_prix_-_fp1_and_fp2_scrutineering",
+      "doc": 25,
+      "title": "FP1 and FP2 Scrutineering",
+      "url": "https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_fp1_and_fp2_scrutineering.pdf",
+      "publishedAt": "2026-11-27T20:43:00+01:00",
+      "publishedLabel": "27 Nov · 20:43",
+      "eventName": "Qatar Grand Prix",
+      "impact": "scrutineering",
+      "team": null,
+      "teamLabel": null,
+      "drivers": [],
+      "headline": "All cars pass initial technical and scrutineering checks",
+      "detail": "The technical delegate checked car components, fuel parameters, and power unit systems across all teams, confirming full compliance.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_qatar_grand_prix_-_infringement_-_free_practice_2_deleted_lap_times",
+      "doc": 24,
+      "title": "Infringement - Free Practice 2 Deleted Lap Times",
+      "url": "https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_infringement_-_free_practice_2_deleted_lap_times.pdf",
+      "publishedAt": "2026-11-27T20:08:00+01:00",
+      "publishedLabel": "27 Nov · 20:08",
+      "eventName": "Qatar Grand Prix",
+      "impact": "decision",
+      "team": "mclaren",
+      "teamLabel": "McLaren",
+      "drivers": [
+        "COL",
+        "HUL",
+        "LEC"
+      ],
+      "headline": "Multiple drivers lose lap times for track limits in Practice 2",
+      "detail": "Several drivers had their lap times deleted during Free Practice 2 for exceeding track limits at various turns.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_qatar_grand_prix_-_race_director_notes_-_sc2_-_sc1_times",
+      "doc": 23,
+      "title": "Race Director Notes - SC2 - SC1 Times",
+      "url": "https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_race_director_notes_-_sc2_-_sc1_times.pdf",
+      "publishedAt": "2026-11-27T19:51:00+01:00",
+      "publishedLabel": "27 Nov · 19:51",
+      "eventName": "Qatar Grand Prix",
+      "impact": "briefing",
+      "team": null,
+      "teamLabel": null,
+      "drivers": [],
+      "headline": "Race Director sets maximum pit lane transit time limits",
+      "detail": "Drivers must stay below a 1:41.0 lap time between Safety Car lines in the pit lane during qualifying and race reconnaissance laps.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_qatar_grand_prix_-_infringement_-_car_27_-_pit_lane_speeding",
+      "doc": 20,
+      "title": "Infringement - Car 27 - Pit Lane Speeding",
+      "url": "https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_infringement_-_car_27_-_pit_lane_speeding.pdf",
+      "publishedAt": "2026-11-27T19:49:00+01:00",
+      "publishedLabel": "27 Nov · 19:49",
+      "eventName": "Qatar Grand Prix",
+      "impact": "penalty",
+      "team": "audi",
+      "teamLabel": "Audi Revolut F1 Team",
+      "drivers": [
+        "HUL"
+      ],
+      "headline": "Nico Hulkenberg fined for speeding in the pit lane",
+      "detail": "Audi driver Nico Hulkenberg was fined €500 after exceeding the pit lane speed limit by 4.4 km/h during Free Practice 2.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_qatar_grand_prix_-_drivers_meeting_covers-on_time_and_restricted_period_three",
+      "doc": 22,
+      "title": "Drivers' Meeting, Covers-On Time and Restricted Period Three",
+      "url": "https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_drivers_meeting_covers-on_time_and_restricted_period_three.pdf",
+      "publishedAt": "2026-11-27T19:49:00+01:00",
+      "publishedLabel": "27 Nov · 19:49",
+      "eventName": "Qatar Grand Prix",
+      "impact": "briefing",
+      "team": null,
+      "teamLabel": null,
+      "drivers": [],
+      "headline": "Timetable adjusted for drivers' meeting and car cover times",
+      "detail": "Following an extended FP2 session, the drivers' meeting is moved to 22:43 with car cover times and restricted periods shifted accordingly.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_qatar_grand_prix_-_free_practice_2_classification",
+      "doc": 21,
+      "title": "Free Practice 2 Classification",
+      "url": "https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_free_practice_2_classification.pdf",
+      "publishedAt": "2026-11-27T19:32:00+01:00",
+      "publishedLabel": "27 Nov · 19:32",
+      "eventName": "Qatar Grand Prix",
+      "impact": "result",
+      "team": "mclaren",
+      "teamLabel": "McLaren",
+      "drivers": [
+        "ANT",
+        "RUS",
+        "NOR"
+      ],
+      "headline": "Antonelli leads Mercedes one-two in Free Practice 2",
+      "detail": "Kimi Antonelli set the fastest time in FP2 with a 1:23.077, edging out teammate George Russell in second.",
+      "significance": "low",
+      "source": "ai"
+    },
     {
       "id": "2026_qatar_grand_prix_-_infringement_-_car_11_-_media_commitment",
       "doc": 19,
@@ -1585,40 +1731,6 @@
       "headline": "Power unit energy deployment and overtaking zone data",
       "detail": "This document details the energy recovery system settings and power unit deployment parameters for the Las Vegas circuit.",
       "significance": "medium",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_competition_notes_-_pirelli_preview",
-      "doc": 2,
-      "title": "Competition Notes - Pirelli Preview",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_competition_notes_-_pirelli_preview.pdf",
-      "publishedAt": "2026-11-18T00:21:00+01:00",
-      "publishedLabel": "18 Nov · 00:21",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "scrutineering",
-      "team": null,
-      "teamLabel": null,
-      "drivers": [],
-      "headline": "Pirelli issues tyre pressure and temperature rules for Las Vegas",
-      "detail": "The FIA and Pirelli released mandatory tyre operating parameters, including minimum starting pressures, blanket temperature limits, and cooling curves that teams must strictly follow throughout the weekend.",
-      "significance": "low",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_competition_visa",
-      "doc": 1,
-      "title": "Competition Visa",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_competition_visa.pdf",
-      "publishedAt": "2026-11-18T00:00:00+01:00",
-      "publishedLabel": "18 Nov · 00:00",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "other",
-      "team": null,
-      "teamLabel": null,
-      "drivers": [],
-      "headline": "Official event competition visa and scheduling details issued",
-      "detail": "The FIA granted the official event visa for the Las Vegas Grand Prix, confirming the administrative approvals and schedule for the race weekend.",
-      "significance": "low",
       "source": "ai"
     }
   ]
