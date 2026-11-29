@@ -4,6 +4,12 @@ import snapshotJson from "@/data/snapshot.json";
 const BASE = "https://api.jolpi.ca/ergast/f1";
 const REVALIDATE = 300;
 const TIMEOUT_MS = 12000;
+/**
+ * Jolpica answers 403 to fetch clients that identify as a bare library (`node`,
+ * `Cloudflare-Workers`). Without this header every request degrades to the
+ * bundled snapshot, and the board quietly stops moving when a session lands.
+ */
+const UA = "BrewingPaddock/1.0 (+https://brewingpaddock.com; f1 data desk)";
 
 export type ApiDriver = {
   driverId: string;
@@ -181,7 +187,7 @@ async function requestJson<T>(
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
         const res = await fetch(`${BASE}/${path}`, {
-          headers: { Accept: "application/json" },
+          headers: { Accept: "application/json", "User-Agent": UA },
           next: { revalidate },
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
