@@ -53,6 +53,13 @@ type OpenF1Lap = {
   is_pit_in_lap?: boolean;
 };
 
+/** One row of a session's starting grid, with the lap that set it. */
+type OpenF1GridRow = {
+  position: number;
+  driver_number: number;
+  lap_duration: number | null;
+};
+
 type OpenF1CarSample = {
   date: string;
   speed: number | null;
@@ -276,6 +283,49 @@ export async function getDriverOptions(sessionKey: number): Promise<{ options: D
     session: sessions.options.find((s) => s.key === sessionKey) ?? null,
     live: true,
   };
+}
+
+export type WeekendGridRow = { position: number; code: string; lap: number | null };
+
+/**
+ * The qualifying classification of the meeting whose race is on `race.date`.
+ *
+ * Jolpica is the primary source for session results, but Cloudflare's shared
+ * egress IPs sit over its quota often enough that this weekend's qualifying
+ * answers 429. OpenF1 is a separate host, and its session grid carries the same
+ * order and the lap that set it, so the board can still use Saturday's session.
+ */
+export async function getWeekendQualifying(race: { date: string }): Promise<WeekendGridRow[] | null> {
+  try {
+    const raceDay = Date.parse(`${race.date}T00:00:00Z`);
+    if (!Number.isFinite(raceDay)) return null;
+    const sessions = await rawSessions();
+    const session = sessions.find((s) => {
+      if (s.session_name !== "Qualifying") return false;
+      const at = Date.parse(s.date_start);
+      return at <= raceDay + 4 * 3600_000 && at >= raceDay - 3 * 86_400_000;
+    });
+    if (!session) return null;
+
+    const [grid, drivers] = await Promise.all([
+      of1<OpenF1GridRow[]>(`/starting_grid?session_key=${session.session_key}`, 12000, 2),
+      sessionDrivers(session.session_key),
+    ]);
+    if (!grid || grid.length === 0 || !drivers) return null;
+
+    const codeByNumber = new Map(drivers.map((driver) => [driver.driver_number, driver.name_acronym]));
+    const rows = grid
+      .filter((row) => codeByNumber.has(row.driver_number))
+      .sort((a, b) => a.position - b.position)
+      .map((row) => ({
+        position: row.position,
+        code: codeByNumber.get(row.driver_number) as string,
+        lap: row.lap_duration ?? null,
+      }));
+    return rows.length > 0 ? rows : null;
+  } catch {
+    return null;
+  }
 }
 
 function fallback(note: string): TelemetryPayload {

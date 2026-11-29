@@ -8,6 +8,7 @@ import {
   type Race,
 } from "@/lib/f1";
 import { LATEST_QUALI_WEIGHT, W_RECENCY, WEIGHTS } from "@/lib/model-weights";
+import { getWeekendQualifying, type WeekendGridRow } from "@/lib/openf1";
 import type { QualifyingResult } from "@/lib/f1";
 import { teamColour, teamName } from "@/lib/teams";
 import { codeOf, rankFromHistory } from "@/lib/walk-forward";
@@ -78,6 +79,28 @@ function parseLap(value: string | undefined): number | null {
  * Q3 rubber. Exported so the replay scores an archived session exactly as the
  * live board scores the one in front of it.
  */
+/**
+ * Session scores from a bare grid classification (position + lap), the shape
+ * OpenF1 returns. It mirrors the Q1 branch of `qualifyingSessionScores`: the lap
+ * delta from the session's best, half the score, and half from the position.
+ */
+function gridSessionScores(
+  rows: WeekendGridRow[],
+  idByCode: Map<string, string>,
+): Map<string, number> {
+  const laps = rows.map((row) => row.lap).filter((lap): lap is number => lap !== null);
+  const best = laps.length > 0 ? Math.min(...laps) : null;
+  const scores = new Map<string, number>();
+  for (const row of rows) {
+    const id = idByCode.get(row.code);
+    if (!id) continue;
+    const posScore = Math.max(0, (22 - row.position) / 21);
+    const delta = row.lap !== null && best !== null ? 0.8 + (row.lap - best) : 1.4;
+    scores.set(id, Math.exp(-delta / 1.1) * 0.5 + posScore * 0.5);
+  }
+  return scores;
+}
+
 export function qualifyingSessionScores(quali: QualifyingResult[]): Map<string, number> {
   const best = (stage: "Q1" | "Q2" | "Q3") =>
     Math.min(...quali.map((row) => parseLap(row[stage])).filter((v): v is number => v !== null));
@@ -187,17 +210,30 @@ export async function buildPrediction(): Promise<Prediction> {
     race ? getQualifying(season, race.round) : Promise.resolve([]),
   ]);
 
+  // Jolpica rate-limits Cloudflare's shared egress hard enough that the current
+  // weekend's qualifying regularly answers 429, so OpenF1's session grid stands
+  // in for it. Only asked for when Jolpica came back empty.
+  const openf1Grid =
+    targetQuali.length === 0 && race
+      ? await getWeekendQualifying({ date: race.date }).catch(() => null)
+      : null;
+  const idByCode = new Map(
+    overview.standings
+      .filter((entry) => entry.driver.code)
+      .map((entry) => [entry.driver.code as string, entry.driver.driverId]),
+  );
+  const openf1Scores = openf1Grid ? gridSessionScores(openf1Grid, idByCode) : null;
+
   // This weekend's qualifying beats last round's once it has run; the previous
   // round stays the fallback for a board loaded before Saturday.
   const previousQuali =
     overview.lastRace && race && overview.lastRace.round !== race.round
       ? await getQualifying(season, overview.lastRace.round)
       : [];
-  const qualiFromThisWeekend = targetQuali.length > 0;
-  const quali = qualiFromThisWeekend ? targetQuali : previousQuali;
+  const qualiFromThisWeekend = targetQuali.length > 0 || (openf1Scores?.size ?? 0) > 0;
   const qualiSource: Prediction["weekend"]["quali"] = qualiFromThisWeekend
     ? "this-weekend"
-    : quali.length > 0
+    : previousQuali.length > 0
       ? "previous-round"
       : "none";
 
@@ -228,7 +264,12 @@ export async function buildPrediction(): Promise<Prediction> {
   }
   const maxRecentTeam = Math.max(1, ...teamRecent.values());
 
-  const latestQualiMap = qualifyingSessionScores(quali);
+  const latestQualiMap =
+    targetQuali.length > 0
+      ? qualifyingSessionScores(targetQuali)
+      : openf1Scores && openf1Scores.size > 0
+        ? openf1Scores
+        : qualifyingSessionScores(previousQuali);
 
   const form = new Map<string, { positions: number[]; points: number[]; grids: number[]; dnf: number }>();
   for (const round of seasonResults.slice().sort((a, b) => a.round - b.round)) {
