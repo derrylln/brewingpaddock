@@ -449,21 +449,20 @@ async function sessionNear(
 }
 
 /**
- * The grid a race started from. OpenF1's own race-session grid is often empty,
- * but the meeting's qualifying session carries the same order.
+ * The grid a race started from. OpenF1's race-session grid is empty in most
+ * meetings, so the meeting's qualifying order is read first and the race grid
+ * only fills in when qualifying has none.
  */
 async function gridFor(session: OpenF1Session): Promise<Map<number, number>> {
   const read = async (key: number) =>
     (await of1<OpenF1GridRow[]>(`/starting_grid?session_key=${key}`, 12000, 2)) ?? [];
 
-  let rows = await read(session.session_key);
-  if (rows.length === 0) {
-    const sessions = await rawSessions();
-    const quali = sessions.find(
-      (s) => s.meeting_key === session.meeting_key && s.session_name === "Qualifying",
-    );
-    if (quali) rows = await read(quali.session_key);
-  }
+  const sessions = await rawSessions();
+  const quali = sessions.find(
+    (s) => s.meeting_key === session.meeting_key && s.session_name === "Qualifying",
+  );
+  let rows = quali ? await read(quali.session_key) : [];
+  if (rows.length === 0) rows = await read(session.session_key);
   return new Map(rows.map((row) => [row.driver_number, row.position]));
 }
 
@@ -483,60 +482,66 @@ export async function getRaceResultsFromOpenF1(
   directory: DriverDirectory,
 ): Promise<RaceResult[] | null> {
   try {
-    const day = Date.parse(`${race.date}T00:00:00Z`);
-    if (!Number.isFinite(day)) return null;
-    const session = await sessionNear("Race", day, 3 * 86_400_000);
-    if (!session) return null;
+    return await cached(`openf1:race-result:${race.date}`, TTL.table, async () => {
+      const day = Date.parse(`${race.date}T00:00:00Z`);
+      if (!Number.isFinite(day)) return null;
+      const session = await sessionNear("Race", day, 3 * 86_400_000);
+      if (!session) return null;
 
-    const [rows, drivers, grid] = await Promise.all([
-      of1<OpenF1SessionResultRow[]>(`/session_result?session_key=${session.session_key}`, 14000, 2),
-      sessionDrivers(session.session_key),
-      gridFor(session),
-    ]);
-    if (!rows || rows.length === 0 || !drivers) return null;
+      const [rows, drivers, grid] = await Promise.all([
+        of1<OpenF1SessionResultRow[]>(
+          `/session_result?session_key=${session.session_key}`,
+          14000,
+          2,
+        ),
+        sessionDrivers(session.session_key),
+        gridFor(session),
+      ]);
+      if (!rows || rows.length === 0 || !drivers) return null;
 
-    const byNumber = new Map(drivers.map((driver) => [driver.driver_number, driver]));
-    const teams = teamLookup(drivers, directory);
+      const byNumber = new Map(drivers.map((driver) => [driver.driver_number, driver]));
+      const teams = teamLookup(drivers, directory);
 
-    const results = rows
-      .filter((row) => typeof row.position === "number")
-      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
-      .flatMap<RaceResult>((row) => {
-        const openf1Driver = byNumber.get(row.driver_number);
-        if (!openf1Driver) return [];
-        const gap = row.gap_to_leader;
-        const time =
-          row.position === 1 && row.duration
-            ? raceTime(row.duration)
-            : gap && gap > 0
-              ? `+${gap.toFixed(3)}`
-              : undefined;
-        return [
-          {
-            number: String(row.driver_number),
-            position: String(row.position),
-            positionText: String(row.position),
-            points: String(row.points ?? 0),
-            Driver: driverFor(openf1Driver, directory),
-            Constructor: {
-              constructorId: teams.get(openf1Driver.team_name) ?? slug(openf1Driver.team_name),
-              name: openf1Driver.team_name,
+      const results = rows
+        .filter((row) => typeof row.position === "number")
+        .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+        .flatMap<RaceResult>((row) => {
+          const openf1Driver = byNumber.get(row.driver_number);
+          if (!openf1Driver) return [];
+          const gap = row.gap_to_leader;
+          const time =
+            row.position === 1 && row.duration
+              ? raceTime(row.duration)
+              : gap && gap > 0
+                ? `+${gap.toFixed(3)}`
+                : undefined;
+          return [
+            {
+              number: String(row.driver_number),
+              position: String(row.position),
+              positionText: String(row.position),
+              points: String(row.points ?? 0),
+              Driver: driverFor(openf1Driver, directory),
+              Constructor: {
+                constructorId: teams.get(openf1Driver.team_name) ?? slug(openf1Driver.team_name),
+                name: openf1Driver.team_name,
+              },
+              grid: String(grid.get(row.driver_number) ?? 0),
+              laps: String(row.number_of_laps ?? 0),
+              status: row.dsq
+                ? "Disqualified"
+                : row.dnf
+                  ? "Retired"
+                  : row.dns
+                    ? "Did not start"
+                    : "Finished",
+              Time: time ? { time } : undefined,
             },
-            grid: String(grid.get(row.driver_number) ?? 0),
-            laps: String(row.number_of_laps ?? 0),
-            status: row.dsq
-              ? "Disqualified"
-              : row.dnf
-                ? "Retired"
-                : row.dns
-                  ? "Did not start"
-                  : "Finished",
-            Time: time ? { time } : undefined,
-          },
-        ];
-      });
+          ];
+        });
 
-    return results.length > 0 ? results : null;
+      return results.length > 0 ? results : null;
+    });
   } catch {
     return null;
   }
