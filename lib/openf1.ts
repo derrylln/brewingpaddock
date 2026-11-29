@@ -22,6 +22,7 @@ const TTL = {
   traces: 60 * 60_000,
   pair: 5 * 60_000,
   table: 30 * 60_000,
+  weekend: 5 * 60_000,
 };
 
 type OpenF1Session = {
@@ -30,6 +31,7 @@ type OpenF1Session = {
   session_name: string;
   session_type: string;
   date_start: string;
+  date_end: string;
   year: number;
   circuit_short_name: string;
   country_name: string;
@@ -140,10 +142,10 @@ function traceFrom(lap: OpenF1Lap, driver: OpenF1Driver, points: TelemetryPoint[
   };
 }
 
-async function rawSessions(): Promise<OpenF1Session[]> {
+async function rawSessions(includeUpcoming = false): Promise<OpenF1Session[]> {
   const year = new Date().getUTCFullYear();
   return cached(
-    `openf1:sessions:${year}`,
+    `openf1:sessions:${year}${includeUpcoming ? ":all" : ""}`,
     TTL.sessions,
     async () => {
       let sessions = await of1<OpenF1Session[]>(`/sessions?year=${year}`, 12000, 2);
@@ -152,7 +154,10 @@ async function rawSessions(): Promise<OpenF1Session[]> {
       }
       if (!sessions || sessions.length === 0) throw new Error("OpenF1 session list unavailable");
       return sessions
-        .filter((s) => !s.is_cancelled && Date.parse(s.date_start) < Date.now())
+        .filter(
+          (s) =>
+            !s.is_cancelled && (includeUpcoming || Date.parse(s.date_start) < Date.now()),
+        )
         .sort((a, b) => Date.parse(b.date_start) - Date.parse(a.date_start));
     },
   );
@@ -328,6 +333,188 @@ export async function getWeekendQualifying(race: { date: string }): Promise<Week
         lap: row.lap_duration ?? null,
       }));
     return rows.length > 0 ? rows : null;
+  } catch {
+    return null;
+  }
+}
+
+/** One row of a weekend session's classification, as the board shows it. */
+export type WeekendSessionRow = {
+  position: number;
+  code: string;
+  name: string;
+  team: string;
+  colour: string;
+  /** Fastest lap of the session, already formatted (m:ss.mmm). */
+  lap: string | null;
+  /** Seconds behind the session's fastest lap. */
+  gap: number | null;
+  laps: number | null;
+};
+
+export type WeekendSession = {
+  key: number;
+  name: string;
+  kind: "practice" | "qualifying" | "sprint" | "race";
+  startsAt: string;
+  status: "complete" | "live" | "upcoming";
+  rows: WeekendSessionRow[];
+};
+
+function weekendKind(name: string): WeekendSession["kind"] {
+  if (name.startsWith("Practice")) return "practice";
+  if (name === "Qualifying" || name === "Sprint Qualifying" || name === "Sprint Shootout") {
+    return "qualifying";
+  }
+  if (name === "Sprint") return "sprint";
+  return "race";
+}
+
+/**
+ * Every session of the meeting whose race is on `race.date`, newest last.
+ *
+ * The race page used to jump from the calendar straight to the classification:
+ * a weekend in progress showed nothing until the race was over. OpenF1 keeps a
+ * classification for every session, including practice, so the board can show
+ * the weekend as it happens.
+ *
+ * Results for all of a meeting's started sessions come back in one batched
+ * request (repeating `session_key` returns every session at once), and one
+ * driver list covers the meeting. Sessions that have not started carry no rows:
+ * they are listed so the reader can see what is still to come.
+ */
+export async function getWeekendSessions(race: { date: string }): Promise<WeekendSession[] | null> {
+  try {
+    return await cached(`openf1:weekend:${race.date}`, TTL.weekend, async () => {
+      const day = Date.parse(`${race.date}T00:00:00Z`);
+      if (!Number.isFinite(day)) return null;
+
+      // Upcoming sessions are wanted here, so this asks for the unfiltered list.
+      const sessions = await rawSessions(true);
+      const gap = (s: OpenF1Session) => Math.abs(Date.parse(s.date_start) - day);
+      const around = sessions.filter(
+        (s) => Number.isFinite(Date.parse(s.date_start)) && gap(s) <= 4 * 86_400_000,
+      );
+      const raceSession =
+        around
+          .filter((s) => s.session_name === "Race")
+          .sort((a, b) => gap(a) - gap(b))[0] ?? null;
+      const anchor = raceSession ?? around.sort((a, b) => gap(a) - gap(b))[0] ?? null;
+      if (!anchor) return null;
+
+      const meeting = sessions
+        .filter((s) => s.meeting_key === anchor.meeting_key)
+        .sort((a, b) => Date.parse(a.date_start) - Date.parse(b.date_start));
+      if (meeting.length === 0) return null;
+
+      const now = Date.now();
+      const started = meeting.filter((s) => Date.parse(s.date_start) <= now);
+      if (started.length === 0) return null;
+
+      const keys = started.map((s) => `session_key=${s.session_key}`).join("&");
+      const [results, drivers] = await Promise.all([
+        of1<Array<OpenF1SessionResultRow & { session_key: number }>>(
+          `/session_result?${keys}`,
+          20000,
+          2,
+        ),
+        of1<OpenF1Driver[]>(`/drivers?${keys}`, 14000, 2),
+      ]);
+
+      const byNumber = new Map<number, OpenF1Driver>();
+      for (const driver of drivers ?? []) {
+        if (!byNumber.has(driver.driver_number)) byNumber.set(driver.driver_number, driver);
+      }
+
+      const rowsBySession = new Map<number, WeekendSessionRow[]>();
+      for (const row of results ?? []) {
+        if (typeof row.position !== "number") continue;
+        const driver = byNumber.get(row.driver_number);
+        if (!driver) continue;
+        const list = rowsBySession.get(row.session_key) ?? [];
+        list.push({
+          position: row.position,
+          code: driver.name_acronym,
+          name: driver.full_name,
+          team: driver.team_name,
+          colour: `#${driver.team_colour || "888888"}`,
+          lap: row.duration !== null ? raceTime(row.duration) : null,
+          gap: row.duration === null ? null : row.gap_to_leader ?? null,
+          laps: row.number_of_laps,
+        });
+        rowsBySession.set(row.session_key, list);
+      }
+
+      // OpenF1 does not publish a classification for every practice session. Its
+      // lap list does cover them, so an empty session is ranked on each driver's
+      // fastest clean lap instead of being shown as "no times". One batched
+      // request covers every empty session of the meeting.
+      const empty = started.filter((s) => (rowsBySession.get(s.session_key)?.length ?? 0) === 0);
+      if (empty.length > 0) {
+        const lapKeys = empty.map((s) => `session_key=${s.session_key}`).join("&");
+        const laps = await of1<Array<OpenF1Lap & { session_key: number }>>(
+          `/laps?${lapKeys}`,
+          20000,
+          2,
+        );
+        const best = new Map<string, { session: number; number: number; lap: number }>();
+        for (const lap of laps ?? []) {
+          if (!usableLap(lap)) continue;
+          const key = `${lap.session_key}:${lap.driver_number}`;
+          const current = best.get(key);
+          if (!current || current.lap > (lap.lap_duration as number)) {
+            best.set(key, {
+              session: lap.session_key,
+              number: lap.driver_number,
+              lap: lap.lap_duration as number,
+            });
+          }
+        }
+        for (const session of empty) {
+          const rows = [...best.values()]
+            .filter((entry) => entry.session === session.session_key)
+            .sort((a, b) => a.lap - b.lap);
+          if (rows.length === 0) continue;
+          const fastest = rows[0].lap;
+          rowsBySession.set(
+            session.session_key,
+            rows.flatMap<WeekendSessionRow>((entry, index) => {
+              const driver = byNumber.get(entry.number);
+              if (!driver) return [];
+              return [
+                {
+                  position: index + 1,
+                  code: driver.name_acronym,
+                  name: driver.full_name,
+                  team: driver.team_name,
+                  colour: `#${driver.team_colour || "888888"}`,
+                  lap: raceTime(entry.lap),
+                  gap: entry.lap - fastest,
+                  laps: null,
+                },
+              ];
+            }),
+          );
+        }
+      }
+
+      return meeting.map<WeekendSession>((session) => {
+        const start = Date.parse(session.date_start);
+        const end = Date.parse(session.date_end);
+        const status: WeekendSession["status"] =
+          start > now ? "upcoming" : end > now ? "live" : "complete";
+        return {
+          key: session.session_key,
+          name: session.session_name,
+          kind: weekendKind(session.session_name),
+          startsAt: session.date_start,
+          status,
+          rows: (rowsBySession.get(session.session_key) ?? []).sort(
+            (a, b) => a.position - b.position,
+          ),
+        };
+      });
+    });
   } catch {
     return null;
   }

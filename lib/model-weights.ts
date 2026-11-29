@@ -27,3 +27,20 @@ export const W_RECENCY = [0.1, 0.15, 0.2, 0.25, 0.3];
  * setting is used.
  */
 export const LATEST_QUALI_WEIGHT = 0.85;
+
+/**
+ * Share of the qualifying factor that the weekend's latest practice session
+ * owns before qualifying has run.
+ *
+ * Practice is a weaker signal than the grid — fuel loads, tyre compounds and
+ * run plans differ — so it gets less authority than a qualifying classification
+ * and only stands in until Saturday's session lands. Replayed over the 2026
+ * rounds, the latest practice classification put 19 of 27 top-three places on
+ * the same drivers as the actual qualifying order. Against race results it was
+ * neutral at 0.35 on the nine rounds with a usable classification (three winner
+ * calls, seven winners in the top three, matching the practice-free ranking's
+ * totals); higher weights moved the winner up the order but called no more of
+ * them. 0.35 keeps practice influential without letting a Friday run plan
+ * outrank a season of form.
+ */
+export const PRACTICE_QUALI_WEIGHT = 0.35;

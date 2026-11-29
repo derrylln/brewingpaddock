@@ -5,8 +5,9 @@ import { notFound } from "next/navigation";
 import AiReadText from "@/components/AiReadText";
 import { debriefRead } from "@/lib/ai-reads";
 import { buildDebrief } from "@/lib/debrief";
-import { fmtLap, raceDay } from "@/lib/format";
+import { fmtGap, raceDay } from "@/lib/format";
 import { getRaceData, getSeasonOverview } from "@/lib/f1";
+import { getWeekendSessions } from "@/lib/openf1";
 import { teamColour, teamName } from "@/lib/teams";
 
 export const revalidate = 300;
@@ -39,6 +40,12 @@ export default async function RacePage({ params }: Props) {
   if (!race) notFound();
 
   const { results, quali, stops, sources } = await getRaceData(overview.season, race.round);
+  const weekend = await getWeekendSessions({ date: race.date }).catch(() => null);
+  // The race itself is the classification below; this strip is the run-up to it.
+  // With no session carrying times there is no progress to show, so the panel stays
+  // away rather than filling with empty columns.
+  const sessions = (weekend ?? []).filter((session) => session.kind !== "race");
+  const hasWeekendTimes = sessions.some((session) => session.rows.length > 0);
 
   const snapshotDay = new Date(overview.snapshotAt).toLocaleDateString("en-GB", {
     day: "numeric",
@@ -125,6 +132,63 @@ export default async function RacePage({ params }: Props) {
             Jolpica is throttling this Worker — {fallbacks.join(" · ")}. Everything below is built
             from those sources, not a live feed.
           </p>
+        ) : null}
+
+        {hasWeekendTimes ? (
+          <section className="panel weekend-panel">
+            <div className="panel-head">
+              <h3>The weekend</h3>
+              <span className="mono">OpenF1 session classifications · UTC</span>
+            </div>
+            <div className="weekend-grid">
+              {sessions.map((session) => {
+                const when = new Date(session.startsAt).toLocaleString("en-GB", {
+                  weekday: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  timeZone: "UTC",
+                });
+                return (
+                  <div className="weekend-session" key={session.key}>
+                    <div className="weekend-session-head">
+                      <h4>{session.name}</h4>
+                      <span className={`mono weekend-status is-${session.status}`}>
+                        {session.status === "complete"
+                          ? session.rows.length > 0
+                            ? "classified"
+                            : "no times"
+                          : session.status}
+                      </span>
+                    </div>
+                    <p className="mono weekend-when">{when}</p>
+                    {session.rows.length === 0 ? (
+                      <p className="weekend-pending">
+                        {session.status === "upcoming" ? "Not run yet." : "No times published."}
+                      </p>
+                    ) : (
+                      session.rows.slice(0, 5).map((row) => (
+                        <div className="weekend-row" key={row.code}>
+                          <span className="weekend-pos">{row.position}</span>
+                          <span className="weekend-code mono" style={{ color: row.colour }}>
+                            {row.code}
+                          </span>
+                          <span className="weekend-lap">{row.lap ?? "—"}</span>
+                          <span className="weekend-gap">
+                            {row.gap === null || row.gap === 0 ? "" : fmtGap(row.gap)}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <p className="panel-note">
+              Practice order is each driver&apos;s fastest lap of that session, not a classification:
+              fuel loads and run plans differ, so read it as pace, not a result. Qualifying and sprint
+              sessions carry their real order.
+            </p>
+          </section>
         ) : null}
 
         {results.length === 0 ? (

@@ -7,8 +7,13 @@ import {
   raceStart,
   type Race,
 } from "@/lib/f1";
-import { LATEST_QUALI_WEIGHT, W_RECENCY, WEIGHTS } from "@/lib/model-weights";
-import { getWeekendQualifying, type WeekendGridRow } from "@/lib/openf1";
+import { LATEST_QUALI_WEIGHT, PRACTICE_QUALI_WEIGHT, W_RECENCY, WEIGHTS } from "@/lib/model-weights";
+import {
+  getWeekendQualifying,
+  getWeekendSessions,
+  type WeekendGridRow,
+  type WeekendSessionRow,
+} from "@/lib/openf1";
 import type { QualifyingResult } from "@/lib/f1";
 import { teamColour, teamName } from "@/lib/teams";
 import { codeOf, rankFromHistory } from "@/lib/walk-forward";
@@ -59,9 +64,13 @@ export type Prediction = {
   backtest: Backtest | null;
   method: string[];
   dataPoints: number;
-  /** Which qualifying session fed the pace factor, so the board can say what it used. */
+  /** Which session fed the pace factor, so the board can say what it used. */
   weekend: {
     quali: "this-weekend" | "previous-round" | "none";
+    /** Practice stands in for the grid until this weekend's qualifying runs. */
+    practice: "this-weekend" | "none";
+    /** The practice session used, e.g. "Practice 3". */
+    practiceSession: string | null;
   };
 };
 
@@ -96,6 +105,29 @@ function gridSessionScores(
     if (!id) continue;
     const posScore = Math.max(0, (22 - row.position) / 21);
     const delta = row.lap !== null && best !== null ? 0.8 + (row.lap - best) : 1.4;
+    scores.set(id, Math.exp(-delta / 1.1) * 0.5 + posScore * 0.5);
+  }
+  return scores;
+}
+
+/**
+ * Practice pace per driver, from a session classification: fastest-lap gap from
+ * the session's best, half the score, and half from the order. It is the same
+ * shape as the grid scores, so a practice session slots into the qualifying
+ * factor without a second set of weights.
+ */
+export function practiceSessionScores(
+  rows: WeekendSessionRow[],
+  idByCode: Map<string, string>,
+): Map<string, number> {
+  const scores = new Map<string, number>();
+  for (const row of rows) {
+    const id = idByCode.get(row.code);
+    // A driver with no representative lap (install lap, red flag, no time) has
+    // no pace to score, so it is left out rather than scored as a backmarker.
+    if (!id || row.lap === null) continue;
+    const posScore = Math.max(0, (22 - row.position) / 21);
+    const delta = row.gap !== null ? row.gap : 1.4;
     scores.set(id, Math.exp(-delta / 1.1) * 0.5 + posScore * 0.5);
   }
   return scores;
@@ -237,6 +269,21 @@ export async function buildPrediction(): Promise<Prediction> {
       ? "previous-round"
       : "none";
 
+  // Before the grid is set, practice is the only running this car has done at
+  // this track. It takes a share of the qualifying factor until Saturday's
+  // session lands, then qualifying replaces it outright.
+  const weekendPractice =
+    !qualiFromThisWeekend && race
+      ? ((await getWeekendSessions({ date: race.date }).catch(() => null)) ?? [])
+          .filter((session) => session.kind === "practice" && session.rows.length > 0)
+          .at(-1) ?? null
+      : null;
+  const practiceScores = weekendPractice
+    ? practiceSessionScores(weekendPractice.rows, idByCode)
+    : null;
+  const practiceUsed = (practiceScores?.size ?? 0) > 0;
+  const latestQualiWeight = practiceUsed ? PRACTICE_QUALI_WEIGHT : LATEST_QUALI_WEIGHT;
+
   // The standings carry everyone who started a race this season — stand-ins and
   // one-off replacements included — so a 22-car grid was being modelled as 25
   // cars. The last completed round's classification is the surest entry list
@@ -269,7 +316,9 @@ export async function buildPrediction(): Promise<Prediction> {
       ? qualifyingSessionScores(targetQuali)
       : openf1Scores && openf1Scores.size > 0
         ? openf1Scores
-        : qualifyingSessionScores(previousQuali);
+        : practiceUsed
+          ? practiceScores!
+          : qualifyingSessionScores(previousQuali);
 
   const form = new Map<string, { positions: number[]; points: number[]; grids: number[]; dnf: number }>();
   for (const round of seasonResults.slice().sort((a, b) => a.round - b.round)) {
@@ -327,7 +376,7 @@ export async function buildPrediction(): Promise<Prediction> {
     const rollingQuali = Math.min(1, Math.max(0, (21 - weightedGrid) / 20));
     const latestQuali = latestQualiMap.get(driver.driverId) ?? rollingQuali;
     const qualiScore =
-      rollingQuali * (1 - LATEST_QUALI_WEIGHT) + latestQuali * LATEST_QUALI_WEIGHT;
+      rollingQuali * (1 - latestQualiWeight) + latestQuali * latestQualiWeight;
 
     const champ = 1 - (entry.position - 1) / Math.max(1, standings.length - 1);
     const consistency = Math.exp(-stdev(last5) / 4.5);
@@ -356,7 +405,7 @@ export async function buildPrediction(): Promise<Prediction> {
       points: 0,
       dnfRisk: Math.min(0.28, 0.03 + dnfRate * 0.45),
       factors: [
-        { key: "quali", label: "Qualifying pace", value: qualiScore },
+        { key: "quali", label: practiceUsed ? "Practice pace" : "Qualifying pace", value: qualiScore },
         { key: "form", label: "Form & momentum", value: fullForm },
         { key: "team", label: "Team pace", value: teamStrength },
         { key: "consistency", label: "Consistency", value: consistency },
@@ -427,17 +476,26 @@ export async function buildPrediction(): Promise<Prediction> {
     dataPoints,
     weekend: {
       quali: qualiSource,
+      practice: practiceUsed ? "this-weekend" : "none",
+      practiceSession: practiceUsed ? (weekendPractice?.name ?? null) : null,
     },
     method: [
       `Scored ${rows.length} drivers across five weighted factors.`,
       `Qualifying pace and recency-weighted form carry ${Math.round((WEIGHTS.quali + WEIGHTS.form) * 100)}% of the model.`,
       `Pace input: ${
-        qualiSource === "this-weekend"
-          ? "this weekend's qualifying"
-          : qualiSource === "previous-round"
-            ? "the last completed round's qualifying, because this weekend's has not run"
-            : "rolling grids only, with no qualifying session available"
+        practiceUsed
+          ? `${weekendPractice?.name} at this circuit, blended with rolling grids, because this weekend's qualifying has not run`
+          : qualiSource === "this-weekend"
+            ? "this weekend's qualifying"
+            : qualiSource === "previous-round"
+              ? "the last completed round's qualifying, because this weekend's has not run"
+              : "rolling grids only, with no qualifying session available"
       }.`,
+      ...(practiceUsed
+        ? [
+            `Practice pace is ${Math.round(PRACTICE_QUALI_WEIGHT * 100)}% of the qualifying factor and is replaced by the grid the moment qualifying is classified.`,
+          ]
+        : []),
       `Simulated ${sims.toLocaleString("en-GB")} seeded races with Gumbel noise and per-driver DNF risk.`,
       "No finishing position is ever guaranteed — probabilities, not predictions of fact.",
     ],

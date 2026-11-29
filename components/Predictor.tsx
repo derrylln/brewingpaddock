@@ -157,6 +157,12 @@ export default function Predictor() {
                 ? "Qualifying: last round, this weekend's not run"
                 : "Qualifying: none available"}
           </p>
+          {data.weekend.practice === "this-weekend" ? (
+            <p className="mono predict-sub">
+              Practice: {data.weekend.practiceSession ?? "latest session"} sets the pace factor
+              until qualifying
+            </p>
+          ) : null}
         </div>
         <div className="predict-meta">
           <div>
@@ -255,7 +261,7 @@ export default function Predictor() {
             <span className="mono">factor weights</span>
           </div>
           <div className="factor-legend mono">
-            <span>Qualifying 28%</span>
+            <span>Qualifying / practice 28%</span>
             <span>Form & Momentum 36%</span>
             <span>Team pace 14%</span>
             <span>Consistency 12%</span>

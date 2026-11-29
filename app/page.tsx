@@ -89,6 +89,9 @@ export default async function HomePage() {
               <span className="next-strip-race">{nextRace.raceName.replace(" Grand Prix", "")}</span>
               <span className="mono next-strip-meta">{raceDay(nextRace.date)}</span>
               <Countdown date={nextRace.date} variant="inline" />
+              <Link className="mono text-link" href={`/race/${nextRace.round}`}>
+                Weekend so far ↗
+              </Link>
               <span className="mono next-strip-meta next-strip-out">
                 {daysUntil(nextRace.date)} days out
               </span>
