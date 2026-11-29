@@ -6,12 +6,7 @@ import AiReadText from "@/components/AiReadText";
 import { debriefRead } from "@/lib/ai-reads";
 import { buildDebrief } from "@/lib/debrief";
 import { fmtLap, raceDay } from "@/lib/format";
-import {
-  getPitStops,
-  getQualifying,
-  getRaceResults,
-  getSeasonOverview,
-} from "@/lib/f1";
+import { getRaceData, getSeasonOverview } from "@/lib/f1";
 import { teamColour, teamName } from "@/lib/teams";
 
 export const revalidate = 300;
@@ -43,11 +38,24 @@ export default async function RacePage({ params }: Props) {
   const race = overview.schedule.find((entry) => entry.round === round);
   if (!race) notFound();
 
-  const [results, quali, stops] = await Promise.all([
-    getRaceResults(overview.season, race.round),
-    getQualifying(overview.season, race.round),
-    getPitStops(overview.season, race.round),
-  ]);
+  const { results, quali, stops, sources } = await getRaceData(overview.season, race.round);
+
+  const snapshotDay = new Date(overview.snapshotAt).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+  });
+  const fallbacks = (["results", "quali", "pits"] as const)
+    .filter((panel) => sources[panel] !== "live")
+    .map((panel) => {
+      const label = panel === "results" ? "Results" : panel === "quali" ? "Qualifying" : "Pit stops";
+      const origin =
+        sources[panel] === "openf1"
+          ? "from OpenF1"
+          : sources[panel] === "snapshot"
+            ? `from the ${snapshotDay} snapshot`
+            : "unavailable";
+      return `${label} ${origin}`;
+    });
 
   const debrief = results.length
     ? buildDebrief({ race, results, stops, quali, season: overview.season })
@@ -108,8 +116,16 @@ export default async function RacePage({ params }: Props) {
             {race.Sprint ? <span className="badge mono">Sprint weekend</span> : null}
             <span className="badge mono">{results.length} classified</span>
             <span className="badge mono">{stops.length} pit stops logged</span>
+            {fallbacks.length > 0 ? <span className="badge mono">Jolpica down</span> : null}
           </div>
         </header>
+
+        {fallbacks.length > 0 ? (
+          <p className="data-note mono">
+            Jolpica is throttling this Worker — {fallbacks.join(" · ")}. Everything below is built
+            from those sources, not a live feed.
+          </p>
+        ) : null}
 
         {results.length === 0 ? (
           <div className="panel empty-state">

@@ -201,6 +201,19 @@ button {
   background: var(--amber);
 }
 
+/* visible data provenance: which panels fell back, and to what */
+.data-note {
+  margin: 14px 0 20px;
+  padding: 9px 12px;
+  border-left: 2px solid var(--amber);
+  background: color-mix(in srgb, var(--amber) 8%, transparent);
+  color: var(--dim);
+  font-size: 10px;
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+  max-width: 780px;
+}
+
 /* atmosphere */
 
 .grain,

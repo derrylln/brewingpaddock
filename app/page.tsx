@@ -7,11 +7,25 @@ import NewsFeed from "@/components/NewsFeed";
 import SectionHead from "@/components/SectionHead";
 import StandingsTable from "@/components/StandingsTable";
 import { daysUntil, raceDay } from "@/lib/format";
-import { getSeasonOverview } from "@/lib/f1";
+import { getSeasonOverview, type DataSource } from "@/lib/f1";
 import { getInstagramPosts, instagramHandle, instagramUrl } from "@/lib/instagram";
 import { teamColour, teamName } from "@/lib/teams";
 
 export const revalidate = 300;
+
+const SOURCE_LABELS: Record<string, string> = {
+  standings: "Standings",
+  constructors: "Constructors",
+  schedule: "Calendar",
+  results: "Last result",
+};
+
+function sourceText(key: string, source: DataSource, snapshotDay: string): string {
+  const label = SOURCE_LABELS[key] ?? key;
+  if (source === "openf1") return `${label} from OpenF1`;
+  if (source === "snapshot") return `${label} from the ${snapshotDay} snapshot`;
+  return `${label} unavailable`;
+}
 
 export default async function HomePage() {
   const overview = await getSeasonOverview();
@@ -23,6 +37,16 @@ export default async function HomePage() {
   const remaining = schedule.length - overview.completedRounds;
   const clinched = gap > remaining * 25;
   const maxConstructorPoints = Math.max(1, ...constructors.map((entry) => entry.points));
+  const degraded = (Object.entries(overview.sources) as Array<[string, DataSource]>).filter(
+    ([, source]) => source !== "live",
+  );
+  const snapshotDay = new Date(overview.snapshotAt).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+  });
+  const degradedNote = degraded
+    .map(([key, source]) => sourceText(key, source, snapshotDay))
+    .join(" · ");
 
   return (
     <>
@@ -93,9 +117,16 @@ export default async function HomePage() {
         <div className="shell">
           <SectionHead index="02" title="The championship" kicker={`Drivers · after round ${overview.completedRounds}`}>
             <div className="head-meta">
-              <span className={`source-tag ${overview.source}`}>
+              <span
+                className={`source-tag ${degraded.length === 0 ? "live" : "snapshot"}`}
+                title={degraded.length === 0 ? "Every panel answered live" : degradedNote}
+              >
                 <span className="live-dot" aria-hidden="true" />
-                {overview.source === "live" ? "Live feed" : "Cached snapshot"}
+                {degraded.length === 0
+                  ? "Live feed"
+                  : degraded.some(([, source]) => source === "snapshot")
+                    ? "Cached snapshot"
+                    : "Second source"}
               </span>
               {lastRace ? (
                 <Link className="text-link mono" href={`/race/${lastRace.round}`}>
@@ -104,6 +135,13 @@ export default async function HomePage() {
               ) : null}
             </div>
           </SectionHead>
+
+          {degraded.length > 0 ? (
+            <p className="data-note mono">
+              Jolpica is throttling this Worker — {degradedNote}. These panels are complete but
+              not live; the badge above names every fallback.
+            </p>
+          ) : null}
 
           {leader ? (
             <div className="champ-banner">

@@ -1,13 +1,22 @@
 import { cache } from "react";
 import snapshotJson from "@/data/snapshot.json";
+import {
+  getOpenF1SeasonTable,
+  getRaceResultsFromOpenF1,
+  type DriverDirectory,
+} from "@/lib/openf1";
 
 const BASE = "https://api.jolpi.ca/ergast/f1";
 const REVALIDATE = 300;
 const TIMEOUT_MS = 12000;
 /**
- * Jolpica answers 403 to fetch clients that identify as a bare library (`node`,
- * `Cloudflare-Workers`). Without this header every request degrades to the
- * bundled snapshot, and the board quietly stops moving when a session lands.
+ * Jolpica answers 403 to clients that identify as a bare library (`node`,
+ * `Cloudflare-Workers`), so every request names this desk.
+ *
+ * Measured on the deployed Worker: the identifying header clears the 403, but
+ * Cloudflare's shared egress IPs still draw 429s on the busier endpoints
+ * (`/qualifying.json`), so this is not enough on its own. The OpenF1 fallbacks in
+ * `lib/openf1.ts` are what keep the board current when the throttle is on.
  */
 const UA = "BrewingPaddock/1.0 (+https://brewingpaddock.com; f1 data desk)";
 
@@ -112,6 +121,37 @@ type Snapshot = {
 };
 
 export const SNAPSHOT = snapshotJson as unknown as Snapshot;
+
+/** Where a panel's rows actually came from. */
+export type DataSource = "live" | "openf1" | "snapshot" | "none";
+
+type Resolved<T> = { rows: T; source: DataSource };
+
+/**
+ * The field as the rest of the site names it: driverId, code, names, constructor.
+ * OpenF1 identifies drivers by number and acronym, so this directory is what lets
+ * its rows line up with the snapshot and the prediction model.
+ */
+function openF1Directory(): DriverDirectory {
+  const directory: DriverDirectory = new Map();
+  const add = (driver: ApiDriver, constructorId: string) => {
+    if (!driver.code) return;
+    directory.set(driver.code.toUpperCase(), {
+      driverId: driver.driverId,
+      code: driver.code,
+      givenName: driver.givenName,
+      familyName: driver.familyName,
+      nationality: driver.nationality,
+      permanentNumber: driver.permanentNumber,
+      constructorId,
+    });
+  };
+  for (const row of SNAPSHOT.standings) add(row.driver, row.constructor.constructorId);
+  for (const round of SNAPSHOT.seasonResults) {
+    for (const row of round.results) add(row.Driver, row.Constructor.constructorId);
+  }
+  return directory;
+}
 
 type Envelope<T> = { MRData: T };
 
@@ -254,46 +294,98 @@ async function fetchScheduleLive(season: number): Promise<Race[] | null> {
   return data.MRData.RaceTable?.Races ?? [];
 }
 
-function snapshotOr<T>(season: number, live: T[] | null, fallback: T[]): T[] {
-  if (live && live.length > 0) return live;
-  return season === SNAPSHOT.season ? fallback : [];
+function bundled<T>(rows: T[]): Resolved<T[]> {
+  return { rows, source: rows.length > 0 ? "snapshot" : "none" };
 }
 
-export const getDriverStandings = cache(async (season: number): Promise<DriverStanding[]> =>
-  snapshotOr(season, await fetchStandingsLive(season), SNAPSHOT.standings),
+const resolveDriverStandings = cache(
+  async (season: number): Promise<Resolved<DriverStanding[]>> => {
+    const live = await fetchStandingsLive(season);
+    if (live && live.length > 0) return { rows: live, source: "live" };
+    // Jolpica is the primary source; OpenF1's championship table is the second.
+    const second = await getOpenF1SeasonTable(openF1Directory());
+    if (second && second.standings.length > 0) {
+      return { rows: second.standings, source: "openf1" };
+    }
+    return bundled(season === SNAPSHOT.season ? SNAPSHOT.standings : []);
+  },
+);
+
+export const getDriverStandings = cache(
+  async (season: number): Promise<DriverStanding[]> => (await resolveDriverStandings(season)).rows,
+);
+
+const resolveConstructorStandings = cache(
+  async (season: number): Promise<Resolved<ConstructorStanding[]>> => {
+    const live = await fetchConstructorsLive(season);
+    if (live && live.length > 0) return { rows: live, source: "live" };
+    const second = await getOpenF1SeasonTable(openF1Directory());
+    if (second && second.constructors.length > 0) {
+      return { rows: second.constructors, source: "openf1" };
+    }
+    return bundled(season === SNAPSHOT.season ? SNAPSHOT.constructors : []);
+  },
 );
 
 export const getConstructorStandings = cache(
   async (season: number): Promise<ConstructorStanding[]> =>
-    snapshotOr(season, await fetchConstructorsLive(season), SNAPSHOT.constructors),
+    (await resolveConstructorStandings(season)).rows,
 );
 
-export const getSchedule = cache(async (season: number): Promise<Race[]> =>
-  snapshotOr(season, await fetchScheduleLive(season), SNAPSHOT.schedule),
+const resolveSchedule = cache(async (season: number): Promise<Resolved<Race[]>> => {
+  const live = await fetchScheduleLive(season);
+  if (live && live.length > 0) return { rows: live, source: "live" };
+  return bundled(season === SNAPSHOT.season ? SNAPSHOT.schedule : []);
+});
+
+export const getSchedule = cache(
+  async (season: number): Promise<Race[]> => (await resolveSchedule(season)).rows,
 );
 
-export const getRaceResults = cache(
-  async (season: number, round: number | string): Promise<RaceResult[]> => {
+const resolveRaceResults = cache(
+  async (season: number, round: number | string): Promise<Resolved<RaceResult[]>> => {
     const data = await requestJson<Envelope<ResultsEnvelope>>(
       `${season}/${round}/results.json?limit=40`,
     );
     const live = data?.MRData.RaceTable?.Races?.[0]?.Results ?? [];
-    if (live.length > 0) return live;
-    if (season !== SNAPSHOT.season) return [];
-    return SNAPSHOT.seasonResults.find((entry) => entry.round === Number(round))?.results ?? [];
+    if (live.length > 0) return { rows: live, source: "live" };
+
+    // Same second source as qualifying: OpenF1 classifies the race when Jolpica will not.
+    const race = (await getSchedule(season)).find((entry) => entry.round === String(round));
+    if (race) {
+      const second = await getRaceResultsFromOpenF1({ date: race.date }, openF1Directory());
+      if (second && second.length > 0) return { rows: second, source: "openf1" };
+    }
+
+    return bundled(
+      season === SNAPSHOT.season
+        ? (SNAPSHOT.seasonResults.find((entry) => entry.round === Number(round))?.results ?? [])
+        : [],
+    );
   },
 );
 
-export const getQualifying = cache(
-  async (season: number, round: number | string): Promise<QualifyingResult[]> => {
+export const getRaceResults = cache(
+  async (season: number, round: number | string): Promise<RaceResult[]> =>
+    (await resolveRaceResults(season, round)).rows,
+);
+
+const resolveQualifying = cache(
+  async (season: number, round: number | string): Promise<Resolved<QualifyingResult[]>> => {
     const data = await requestJson<Envelope<QualiEnvelope>>(
       `${season}/${round}/qualifying.json?limit=40`,
     );
     const live = data?.MRData.RaceTable?.Races?.[0]?.QualifyingResults ?? [];
-    if (live.length > 0) return live;
-    if (season !== SNAPSHOT.season) return [];
-    return SNAPSHOT.races[String(round)]?.quali ?? [];
+    if (live.length > 0) return { rows: live, source: "live" };
+    return bundled(
+      season === SNAPSHOT.season ? (SNAPSHOT.races[String(round)]?.quali ?? []) : [],
+    );
   },
+);
+
+export const getQualifying = cache(
+  async (season: number, round: number | string): Promise<QualifyingResult[]> =>
+    (await resolveQualifying(season, round)).rows,
 );
 
 /**
@@ -316,15 +408,45 @@ export async function fetchPitStopsDirect(
   return data?.MRData.RaceTable?.Races?.[0]?.PitStops ?? [];
 }
 
-export const getPitStops = cache(
-  async (season: number, round: number | string): Promise<PitStop[]> => {
+const resolvePitStops = cache(
+  async (season: number, round: number | string): Promise<Resolved<PitStop[]>> => {
     const data = await requestJson<Envelope<PitEnvelope>>(
       `${season}/${round}/pitstops.json?limit=200`,
     );
     const live = data?.MRData.RaceTable?.Races?.[0]?.PitStops ?? [];
-    if (live.length > 0) return live;
-    if (season !== SNAPSHOT.season) return [];
-    return SNAPSHOT.races[String(round)]?.pits ?? [];
+    if (live.length > 0) return { rows: live, source: "live" };
+    return bundled(
+      season === SNAPSHOT.season ? (SNAPSHOT.races[String(round)]?.pits ?? []) : [],
+    );
+  },
+);
+
+export const getPitStops = cache(
+  async (season: number, round: number | string): Promise<PitStop[]> =>
+    (await resolvePitStops(season, round)).rows,
+);
+
+/** Everything a race debrief needs, with the provenance of each panel. */
+export type RaceData = {
+  results: RaceResult[];
+  quali: QualifyingResult[];
+  stops: PitStop[];
+  sources: { results: DataSource; quali: DataSource; pits: DataSource };
+};
+
+export const getRaceData = cache(
+  async (season: number, round: number | string): Promise<RaceData> => {
+    const [results, quali, stops] = await Promise.all([
+      resolveRaceResults(season, round),
+      resolveQualifying(season, round),
+      resolvePitStops(season, round),
+    ]);
+    return {
+      results: results.rows,
+      quali: quali.rows,
+      stops: stops.rows,
+      sources: { results: results.source, quali: quali.source, pits: stops.source },
+    };
   },
 );
 
@@ -375,9 +497,19 @@ export const getSeasonResults = cache(async (season: number): Promise<SeasonResu
   return season === SNAPSHOT.season ? SNAPSHOT.seasonResults : [];
 });
 
+export type SeasonSources = {
+  standings: DataSource;
+  constructors: DataSource;
+  schedule: DataSource;
+  results: DataSource;
+};
+
 export type SeasonOverview = {
   season: number;
-  source: "live" | "snapshot";
+  /** Which source each part of the board is actually showing. */
+  sources: SeasonSources;
+  /** Build date of the bundled snapshot, for when a panel falls back to it. */
+  snapshotAt: string;
   standings: DriverStanding[];
   constructors: ConstructorStanding[];
   schedule: Race[];
@@ -420,6 +552,8 @@ export const resolveSeason = cache(async (): Promise<number> => {
   const year = new Date().getUTCFullYear();
   const live = await fetchStandingsLive(year);
   if (live && live.length > 0) return year;
+  const second = await getOpenF1SeasonTable(openF1Directory());
+  if (second && second.standings.length > 0) return year;
   if (year === SNAPSHOT.season && SNAPSHOT.standings.length > 0) return year;
   return year - 1;
 });
@@ -427,13 +561,15 @@ export const resolveSeason = cache(async (): Promise<number> => {
 export const getSeasonOverview = cache(async (): Promise<SeasonOverview> => {
   const season = await resolveSeason();
 
-  const liveStandings = await fetchStandingsLive(season);
-  const source: SeasonOverview["source"] =
-    liveStandings && liveStandings.length > 0 ? "live" : "snapshot";
+  const [driverTable, constructorTable, scheduleTable] = await Promise.all([
+    resolveDriverStandings(season),
+    resolveConstructorStandings(season),
+    resolveSchedule(season),
+  ]);
 
-  const standings = snapshotOr(season, liveStandings, SNAPSHOT.standings);
-  const constructors = await getConstructorStandings(season);
-  const schedule = await getSchedule(season);
+  const standings = driverTable.rows;
+  const constructors = constructorTable.rows;
+  const schedule = scheduleTable.rows;
 
   const today = isoToday();
   const now = new Date();
@@ -442,11 +578,18 @@ export const getSeasonOverview = cache(async (): Promise<SeasonOverview> => {
   const nextRace = schedule.find((race) => raceStart(race).getTime() > now.getTime()) ?? null;
   const past = schedule.filter((race) => raceFinished(race, now));
   const lastRace = past.length > 0 ? past[past.length - 1] : null;
-  const lastPodium = lastRace ? (await getRaceResults(season, lastRace.round)).slice(0, 3) : [];
+  const lastResults = lastRace ? await resolveRaceResults(season, lastRace.round) : null;
+  const lastPodium = lastResults ? lastResults.rows.slice(0, 3) : [];
 
   return {
     season,
-    source,
+    sources: {
+      standings: driverTable.source,
+      constructors: constructorTable.source,
+      schedule: scheduleTable.source,
+      results: lastResults?.source ?? "none",
+    },
+    snapshotAt: SNAPSHOT.generatedAt,
     standings,
     constructors,
     schedule,

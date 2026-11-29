@@ -1,4 +1,5 @@
 import { cached } from "@/lib/cache";
+import type { ConstructorStanding, DriverStanding, RaceResult } from "@/lib/f1";
 import {
   CACHED_TELEMETRY,
   downsample,
@@ -20,10 +21,12 @@ const TTL = {
   drivers: 30 * 60_000,
   traces: 60 * 60_000,
   pair: 5 * 60_000,
+  table: 30 * 60_000,
 };
 
 type OpenF1Session = {
   session_key: number;
+  meeting_key: number;
   session_name: string;
   session_type: string;
   date_start: string;
@@ -36,6 +39,8 @@ type OpenF1Session = {
 type OpenF1Driver = {
   driver_number: number;
   full_name: string;
+  first_name?: string;
+  last_name?: string;
   name_acronym: string;
   team_name: string;
   team_colour: string;
@@ -323,6 +328,309 @@ export async function getWeekendQualifying(race: { date: string }): Promise<Week
         lap: row.lap_duration ?? null,
       }));
     return rows.length > 0 ? rows : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A driver as the rest of the site knows them, keyed by OpenF1 acronym. */
+export type DirectoryDriver = {
+  driverId: string;
+  code: string;
+  givenName: string;
+  familyName: string;
+  nationality: string;
+  permanentNumber?: string;
+  constructorId: string;
+};
+
+export type DriverDirectory = Map<string, DirectoryDriver>;
+
+type OpenF1SessionResultRow = {
+  position: number | null;
+  driver_number: number;
+  number_of_laps: number | null;
+  points: number | null;
+  dnf: boolean;
+  dns: boolean;
+  dsq: boolean;
+  duration: number | null;
+  gap_to_leader: number | null;
+};
+
+type OpenF1ChampionshipDriverRow = {
+  driver_number: number;
+  position_start: number | null;
+  position_current: number | null;
+  points_start: number | null;
+  points_current: number | null;
+};
+
+type OpenF1ChampionshipTeamRow = {
+  team_name: string;
+  position_start: number | null;
+  position_current: number | null;
+  points_start: number | null;
+  points_current: number | null;
+};
+
+function slug(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+/** 5262.198 → "1:27:42.198"; shorter races keep the minute field. */
+function raceTime(seconds: number): string {
+  const ms = Math.round(seconds * 1000);
+  const h = Math.floor(ms / 3_600_000);
+  const m = Math.floor((ms % 3_600_000) / 60_000);
+  const s = Math.floor((ms % 60_000) / 1000);
+  const rem = ms % 1000;
+  const tail = `${String(s).padStart(2, "0")}.${String(rem).padStart(3, "0")}`;
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${tail}` : `${m}:${tail}`;
+}
+
+/** Constructor id per OpenF1 team name, learned from the drivers in that session. */
+function teamLookup(drivers: OpenF1Driver[], directory: DriverDirectory): Map<string, string> {
+  const lookup = new Map<string, string>();
+  for (const driver of drivers) {
+    const known = directory.get(driver.name_acronym.toUpperCase());
+    if (known && !lookup.has(driver.team_name)) lookup.set(driver.team_name, known.constructorId);
+  }
+  return lookup;
+}
+
+function driverFor(
+  driver: OpenF1Driver,
+  directory: DriverDirectory,
+): { driverId: string; code: string; givenName: string; familyName: string; nationality: string; permanentNumber?: string } {
+  const known = directory.get(driver.name_acronym.toUpperCase());
+  if (known) {
+    return {
+      driverId: known.driverId,
+      code: known.code,
+      givenName: known.givenName,
+      familyName: known.familyName,
+      nationality: known.nationality,
+      permanentNumber: known.permanentNumber,
+    };
+  }
+  return {
+    driverId: slug(driver.name_acronym || String(driver.driver_number)),
+    code: driver.name_acronym,
+    givenName: driver.first_name ?? driver.full_name,
+    familyName: driver.last_name ?? driver.full_name,
+    nationality: "",
+  };
+}
+
+/** Nearest session of a kind to a calendar day, within a window either side. */
+async function sessionNear(
+  name: string,
+  dayMs: number,
+  windowMs: number,
+): Promise<OpenF1Session | null> {
+  const sessions = await rawSessions();
+  let best: OpenF1Session | null = null;
+  let bestGap = Infinity;
+  for (const session of sessions) {
+    if (session.session_name !== name) continue;
+    const at = Date.parse(session.date_start);
+    if (!Number.isFinite(at) || Math.abs(at - dayMs) > windowMs) continue;
+    const gap = Math.abs(at - dayMs);
+    if (gap < bestGap) {
+      best = session;
+      bestGap = gap;
+    }
+  }
+  return best;
+}
+
+/**
+ * The grid a race started from. OpenF1's own race-session grid is often empty,
+ * but the meeting's qualifying session carries the same order.
+ */
+async function gridFor(session: OpenF1Session): Promise<Map<number, number>> {
+  const read = async (key: number) =>
+    (await of1<OpenF1GridRow[]>(`/starting_grid?session_key=${key}`, 12000, 2)) ?? [];
+
+  let rows = await read(session.session_key);
+  if (rows.length === 0) {
+    const sessions = await rawSessions();
+    const quali = sessions.find(
+      (s) => s.meeting_key === session.meeting_key && s.session_name === "Qualifying",
+    );
+    if (quali) rows = await read(quali.session_key);
+  }
+  return new Map(rows.map((row) => [row.driver_number, row.position]));
+}
+
+/**
+ * A race classification from OpenF1, shaped like Ergast's.
+ *
+ * Jolpica throttles Cloudflare's shared egress, and when it does the bundled
+ * snapshot freezes the results at its build date. OpenF1 is a separate host and
+ * its `session_result` carries the finishing order, points and gaps, so a race
+ * that Jolpica will not serve can still be classified on the board.
+ *
+ * It has no fastest-lap field and the grid comes from the meeting's qualifying
+ * order, so those two columns are approximations rather than official data.
+ */
+export async function getRaceResultsFromOpenF1(
+  race: { date: string },
+  directory: DriverDirectory,
+): Promise<RaceResult[] | null> {
+  try {
+    const day = Date.parse(`${race.date}T00:00:00Z`);
+    if (!Number.isFinite(day)) return null;
+    const session = await sessionNear("Race", day, 3 * 86_400_000);
+    if (!session) return null;
+
+    const [rows, drivers, grid] = await Promise.all([
+      of1<OpenF1SessionResultRow[]>(`/session_result?session_key=${session.session_key}`, 14000, 2),
+      sessionDrivers(session.session_key),
+      gridFor(session),
+    ]);
+    if (!rows || rows.length === 0 || !drivers) return null;
+
+    const byNumber = new Map(drivers.map((driver) => [driver.driver_number, driver]));
+    const teams = teamLookup(drivers, directory);
+
+    const results = rows
+      .filter((row) => typeof row.position === "number")
+      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+      .flatMap<RaceResult>((row) => {
+        const openf1Driver = byNumber.get(row.driver_number);
+        if (!openf1Driver) return [];
+        const gap = row.gap_to_leader;
+        const time =
+          row.position === 1 && row.duration
+            ? raceTime(row.duration)
+            : gap && gap > 0
+              ? `+${gap.toFixed(3)}`
+              : undefined;
+        return [
+          {
+            number: String(row.driver_number),
+            position: String(row.position),
+            positionText: String(row.position),
+            points: String(row.points ?? 0),
+            Driver: driverFor(openf1Driver, directory),
+            Constructor: {
+              constructorId: teams.get(openf1Driver.team_name) ?? slug(openf1Driver.team_name),
+              name: openf1Driver.team_name,
+            },
+            grid: String(grid.get(row.driver_number) ?? 0),
+            laps: String(row.number_of_laps ?? 0),
+            status: row.dsq
+              ? "Disqualified"
+              : row.dnf
+                ? "Retired"
+                : row.dns
+                  ? "Did not start"
+                  : "Finished",
+            Time: time ? { time } : undefined,
+          },
+        ];
+      });
+
+    return results.length > 0 ? results : null;
+  } catch {
+    return null;
+  }
+}
+
+export type OpenF1SeasonTable = {
+  standings: DriverStanding[];
+  constructors: ConstructorStanding[];
+};
+
+/**
+ * Drivers' and constructors' standings from OpenF1's championship endpoints.
+ *
+ * Those endpoints answer for a session, not for a season, so this reads the
+ * newest completed race and counts wins from the season's race results. It is
+ * only asked for when Jolpica's standings are unavailable; the result is cached
+ * for half an hour so the walk back through race results is paid once.
+ */
+export async function getOpenF1SeasonTable(
+  directory: DriverDirectory,
+): Promise<OpenF1SeasonTable | null> {
+  try {
+    const year = new Date().getUTCFullYear();
+    return await cached<OpenF1SeasonTable | null>(`openf1:season-table:${year}`, TTL.table, async () => {
+      const sessions = await rawSessions();
+      // A race that is still running has partial points; only settled races count.
+      const races = sessions.filter(
+        (session) =>
+          session.session_name === "Race" &&
+          Date.parse(session.date_start) + 3 * 3_600_000 < Date.now(),
+      );
+
+      for (const race of races.slice(0, 3)) {
+        const [driverRows, teamRows, drivers] = await Promise.all([
+          of1<OpenF1ChampionshipDriverRow[]>(`/championship_drivers?session_key=${race.session_key}`, 12000, 2),
+          of1<OpenF1ChampionshipTeamRow[]>(`/championship_teams?session_key=${race.session_key}`, 12000, 2),
+          sessionDrivers(race.session_key),
+        ]);
+        if (!driverRows?.length || !teamRows?.length || !drivers) continue;
+
+        // One request, many sessions: repeating `session_key` returns every race's
+        // classification at once, so counting wins does not hammer a throttled host.
+        const keys = races.map((entry) => `session_key=${entry.session_key}`).join("&");
+        const raceRows = await of1<OpenF1SessionResultRow[]>(`/session_result?${keys}`, 20000, 2);
+        if (!raceRows) return null;
+
+        const byNumber = new Map(drivers.map((driver) => [driver.driver_number, driver]));
+        const teams = teamLookup(drivers, directory);
+        const wins = new Map<number, number>();
+        const teamWins = new Map<string, number>();
+        for (const row of raceRows) {
+          if (row.position !== 1) continue;
+          wins.set(row.driver_number, (wins.get(row.driver_number) ?? 0) + 1);
+          const team = byNumber.get(row.driver_number)?.team_name;
+          if (team) teamWins.set(team, (teamWins.get(team) ?? 0) + 1);
+        }
+
+        const standings = driverRows
+          .flatMap<DriverStanding>((row, index) => {
+            const openf1Driver = byNumber.get(row.driver_number);
+            if (!openf1Driver) return [];
+            return [
+              {
+                position: row.position_current ?? row.position_start ?? index + 1,
+                points: row.points_current ?? row.points_start ?? 0,
+                wins: wins.get(row.driver_number) ?? 0,
+                driver: driverFor(openf1Driver, directory),
+                constructor: {
+                  constructorId: teams.get(openf1Driver.team_name) ?? slug(openf1Driver.team_name),
+                  name: openf1Driver.team_name,
+                },
+              },
+            ];
+          })
+          .sort((a, b) => a.position - b.position);
+
+        const constructors = teamRows
+          .map<ConstructorStanding>((row, index) => ({
+            position: row.position_current ?? row.position_start ?? index + 1,
+            points: row.points_current ?? row.points_start ?? 0,
+            wins: teamWins.get(row.team_name) ?? 0,
+            constructor: {
+              constructorId: teams.get(row.team_name) ?? slug(row.team_name),
+              name: row.team_name,
+            },
+          }))
+          .sort((a, b) => a.position - b.position);
+
+        if (standings.length > 0 && constructors.length > 0) {
+          return { standings, constructors };
+        }
+      }
+      return null;
+    });
   } catch {
     return null;
   }
