@@ -4,8 +4,10 @@ import {
   getOpenF1SeasonTable,
   getPitStopsFromOpenF1,
   getRaceResultsFromOpenF1,
+  getWeekendQualifying,
   type DriverDirectory,
 } from "@/lib/openf1";
+import { teamName } from "@/lib/teams";
 
 const BASE = "https://api.jolpi.ca/ergast/f1";
 const REVALIDATE = 300;
@@ -371,6 +373,15 @@ export const getRaceResults = cache(
     (await resolveRaceResults(season, round)).rows,
 );
 
+/** 81.695 → "1:21.695", the shape `parseLap` and the tables expect. */
+function lapClock(seconds: number): string {
+  const ms = Math.round(seconds * 1000);
+  const minutes = Math.floor(ms / 60_000);
+  const secs = Math.floor((ms % 60_000) / 1000);
+  const rem = ms % 1000;
+  return `${minutes}:${String(secs).padStart(2, "0")}.${String(rem).padStart(3, "0")}`;
+}
+
 const resolveQualifying = cache(
   async (season: number, round: number | string): Promise<Resolved<QualifyingResult[]>> => {
     const data = await requestJson<Envelope<QualiEnvelope>>(
@@ -378,9 +389,45 @@ const resolveQualifying = cache(
     );
     const live = data?.MRData.RaceTable?.Races?.[0]?.QualifyingResults ?? [];
     if (live.length > 0) return { rows: live, source: "live" };
-    return bundled(
-      season === SNAPSHOT.season ? (SNAPSHOT.races[String(round)]?.quali ?? []) : [],
-    );
+
+    const bundledRows =
+      season === SNAPSHOT.season ? (SNAPSHOT.races[String(round)]?.quali ?? []) : [];
+    if (bundledRows.length > 0) return bundled(bundledRows);
+
+    // OpenF1 carries the session grid for a round the snapshot does not cover,
+    // so a throttled Jolpica does not leave Saturday's session blank.
+    const race = (await getSchedule(season)).find((entry) => entry.round === String(round));
+    if (race) {
+      const grid = await getWeekendQualifying({ date: race.date }).catch(() => null);
+      if (grid && grid.length > 0) {
+        const directory = openF1Directory();
+        const rows = grid.flatMap<QualifyingResult>((row) => {
+          const known = directory.get(row.code.toUpperCase());
+          if (!known) return [];
+          return [
+            {
+              position: String(row.position),
+              Driver: {
+                driverId: known.driverId,
+                code: known.code,
+                givenName: known.givenName,
+                familyName: known.familyName,
+                nationality: known.nationality,
+                permanentNumber: known.permanentNumber,
+              },
+              Constructor: {
+                constructorId: known.constructorId,
+                name: teamName(known.constructorId),
+              },
+              Q3: row.lap !== null ? lapClock(row.lap) : undefined,
+            },
+          ];
+        });
+        if (rows.length > 0) return { rows, source: "openf1" };
+      }
+    }
+
+    return bundled([]);
   },
 );
 

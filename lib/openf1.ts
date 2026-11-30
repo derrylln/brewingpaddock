@@ -691,7 +691,7 @@ export async function getRaceResultsFromOpenF1(
   directory: DriverDirectory,
 ): Promise<RaceResult[] | null> {
   try {
-    return await cached(`openf1:race-result:${race.date}`, TTL.table, async () => {
+    return await cached(`openf1:race-result:v2:${race.date}`, TTL.table, async () => {
       const day = Date.parse(`${race.date}T00:00:00Z`);
       if (!Number.isFinite(day)) return null;
       const session = await sessionNear("Race", day, 3 * 86_400_000);
@@ -717,25 +717,35 @@ export async function getRaceResultsFromOpenF1(
       const byNumber = new Map(drivers.map((driver) => [driver.driver_number, driver]));
       const teams = teamLookup(drivers, directory);
 
-      const results = rows
+      // OpenF1 leaves `position` null for cars that retired, so filtering on it
+      // dropped them from the classification (a 22-car race showed 19). They are
+      // ranked behind the classified runners, longest distance first, as a
+      // classification does, and marked R the way Ergast marks a retirement.
+      const placed = rows
         .filter((row) => typeof row.position === "number")
-        .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
-        .flatMap<RaceResult>((row) => {
-          const openf1Driver = byNumber.get(row.driver_number);
-          if (!openf1Driver) return [];
-          const gap = lastNumber(row.gap_to_leader);
-          const duration = lastNumber(row.duration);
-          const time =
-            row.position === 1 && duration !== null
-              ? raceTime(duration)
-              : gap !== null && gap > 0
-                ? `+${gap.toFixed(3)}`
-                : undefined;
-          return [
-            {
-              number: String(row.driver_number),
-              position: String(row.position),
-              positionText: String(row.position),
+        .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+      const retired = rows
+        .filter((row) => typeof row.position !== "number")
+        .sort((a, b) => (b.number_of_laps ?? 0) - (a.number_of_laps ?? 0));
+
+      const results = [...placed, ...retired].flatMap<RaceResult>((row, index) => {
+        const openf1Driver = byNumber.get(row.driver_number);
+        if (!openf1Driver) return [];
+        const classified = typeof row.position === "number";
+        const position = row.position ?? index + 1;
+        const gap = lastNumber(row.gap_to_leader);
+        const duration = lastNumber(row.duration);
+        const time =
+          row.position === 1 && duration !== null
+            ? raceTime(duration)
+            : gap !== null && gap > 0
+              ? `+${gap.toFixed(3)}`
+              : undefined;
+        return [
+          {
+            number: String(row.driver_number),
+            position: String(position),
+            positionText: classified ? String(position) : "R",
               points: String(row.points ?? 0),
               Driver: driverFor(openf1Driver, directory),
               Constructor: {
