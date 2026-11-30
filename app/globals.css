@@ -2721,19 +2721,11 @@ select.input {
   color: var(--red-bright);
 }
 
-/* The debrief copy runs the full panel width, which leaves a ~150 character
-   measure on a desktop. Split it into two columns up there so the lines stay
-   readable while the section still spans edge to edge. A grid rather than CSS
-   columns: multicolumn pours the copy down the first column and then the
-   second, so the eye runs off the bottom left and has to jump back up to the
-   top right. Grid rows read across, in the order the paragraphs were written. */
-@media (min-width: 1100px) {
-  .debrief-body {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 56px;
-    align-items: start;
-  }
+/* One single column of copy at every width, stacked in reading order like the
+   phone layout. Held to a comfortable measure so a desktop line never sprawls
+   edge to edge, but nothing is split into two columns. */
+.debrief-body {
+  max-width: 70ch;
 }
 
 .tag-row {
@@ -3329,12 +3321,13 @@ select.input {
   padding: 2px 0 0 18px;
   border-left: 2px solid var(--red);
   display: flex;
-  gap: 28px;
+  flex-direction: column;
+  gap: 10px;
   align-items: flex-start;
 }
 
-/* Label on the left, the read filling the rest of the panel beside it: side by
-   side across the full width, with nothing capped or left half empty. */
+/* Label sits above the read, exactly as it does on a phone, so the text shares
+   one left edge with the copy above instead of being pushed off to the side. */
 .debrief-ai .debrief-ai-label {
   flex: 0 0 auto;
   padding-top: 2px;
@@ -3349,23 +3342,15 @@ select.input {
 
 .debrief-ai .debrief-deck {
   margin: 0;
-  flex: 1 1 auto;
+  align-self: stretch;
   min-width: 0;
-  /* One single column beside the label, held to a readable measure instead of
-     stretching the full width of the panel. */
-  max-width: 72ch;
+  /* Same single-column measure as the debrief copy it follows. */
+  max-width: 70ch;
 }
 
 .debrief-ai .ai-read {
   display: grid;
   gap: 12px;
-}
-
-@media (max-width: 720px) {
-  .debrief-ai {
-    flex-direction: column;
-    gap: 10px;
-  }
 }
 
 .debrief-ai .ai-read p {
