@@ -3358,6 +3358,16 @@ select.input {
   gap: 12px;
 }
 
+/* A read spans the whole panel beside its label, which at 1440px is a ~140
+   character line. Given two paragraphs, put one either side: the row still
+   fills the panel edge to edge, and each measure stays near 65 characters. */
+@media (min-width: 1080px) {
+  .debrief-ai .ai-read:has(p + p) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 44px;
+  }
+}
+
 @media (max-width: 720px) {
   .debrief-ai {
     flex-direction: column;
