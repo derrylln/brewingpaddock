@@ -3328,24 +3328,16 @@ select.input {
   margin-top: 26px;
   padding: 2px 0 0 18px;
   border-left: 2px solid var(--red);
-  display: grid;
-  gap: 8px 28px;
+  display: flex;
+  gap: 28px;
+  align-items: flex-start;
 }
 
-/* Label beside the read, not above a two-column block: a single-paragraph read
-   filled the first column of a two-column block and left the second empty, so
-   half the panel was blank. One measure of text in the wider column reads the
-   same and always fills the row. */
-@media (min-width: 900px) {
-  .debrief-ai {
-    grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
-    align-items: start;
-    gap: 8px 32px;
-  }
-
-  .debrief-ai .kicker-red {
-    padding-top: 3px;
-  }
+/* Label on the left, the read filling the rest of the panel beside it: side by
+   side across the full width, with nothing capped or left half empty. */
+.debrief-ai .debrief-ai-label {
+  flex: 0 0 auto;
+  padding-top: 2px;
 }
 
 .debrief-ai .ai-model {
@@ -3357,12 +3349,20 @@ select.input {
 
 .debrief-ai .debrief-deck {
   margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .debrief-ai .ai-read {
   display: grid;
   gap: 12px;
-  max-width: 76ch;
+}
+
+@media (max-width: 720px) {
+  .debrief-ai {
+    flex-direction: column;
+    gap: 10px;
+  }
 }
 
 .debrief-ai .ai-read p {
