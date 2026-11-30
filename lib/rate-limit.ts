@@ -252,4 +252,9 @@ export const LIMITS = {
   ai: { limit: 6, windowMs: 60_000 },
   /** ...and per visitor, per hour, so one visitor cannot camp the desk. */
   aiHourly: { limit: 30, windowMs: 3_600_000 },
+  /**
+   * Owner-key attempts. Generous enough for a mistyped key, mean enough that
+   * guessing one is hopeless: five tries per five minutes is 60 an hour.
+   */
+  unlock: { limit: 5, windowMs: 5 * 60_000 },
 } as const;

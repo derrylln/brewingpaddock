@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 const ERRORS: Record<string, string> = {
   key: "That key was not accepted.",
   setup: "This deployment has no owner key set, so nobody can unlock it yet.",
+  throttle: "Too many attempts from this connection. Wait five minutes, then try again.",
 };
 
 export default async function UnlockPage({

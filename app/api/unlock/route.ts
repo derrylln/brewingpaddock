@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { OWNER_COOKIE, ownerKey, ownerToken } from "@/lib/owner";
+import { LIMITS, guard, withGuardHeaders } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,14 @@ async function grant(supplied: string, next: string) {
 }
 
 export async function POST(request: NextRequest) {
+  // The key is one secret: without a throttle it can be guessed at speed.
+  const gate = await guard(request, "unlock", LIMITS.unlock.limit, LIMITS.unlock.windowMs);
+  if (!gate.ok) return redirect("/unlock?error=throttle");
+
   const form = await request.formData().catch(() => null);
-  return grant(String(form?.get("key") ?? ""), destination(form ? String(form.get("next") ?? "") : ""));
+  const response = await grant(
+    String(form?.get("key") ?? ""),
+    destination(form ? String(form.get("next") ?? "") : ""),
+  );
+  return withGuardHeaders(response, gate);
 }
