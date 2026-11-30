@@ -112,12 +112,14 @@ export default function ForecastRecordPanel({ locked = false }: { locked?: boole
               <strong>
                 R{record.locked.round} · {record.locked.raceName}
               </strong>{" "}
-              {record.locked.favourite.stops === 0
-                ? "— no stop"
-                : `— ${record.locked.favourite.label}, pit L${record.locked.favourite.pitLaps.join(
-                    " / ",
-                  )}`}{" "}
-              at {Math.round(record.locked.favourite.probability * 100)}%
+              {/* The locked-in call is the plan sheet's leading plan: it opens with the pass. */}
+              {locked
+                ? "— the call is locked in until the flag"
+                : record.locked.favourite.stops === 0
+                  ? "— no stop"
+                  : `— ${record.locked.favourite.label}, pit L${record.locked.favourite.pitLaps.join(
+                      " / ",
+                    )} at ${Math.round(record.locked.favourite.probability * 100)}%`}
             </p>
           </div>
           <span className="mono record-dim">

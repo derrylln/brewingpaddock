@@ -1574,10 +1574,6 @@ select.input {
   background: linear-gradient(to bottom, transparent, var(--bg) 90%);
 }
 
-.paywall-plans {
-  margin-bottom: 14px;
-}
-
 /* A lock inside a panel: same idea, a fraction of the furniture. */
 .paywall.is-compact {
   margin-top: 0;

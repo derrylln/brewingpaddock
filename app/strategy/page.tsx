@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import ForecastRecordPanel from "@/components/ForecastRecordPanel";
 import PapersNote from "@/components/PapersNote";
+import PaywallGate from "@/components/PaywallGate";
 import StrategyForecastPanel from "@/components/StrategyForecastPanel";
+import StrategyPreview from "@/components/StrategyPreview";
 import { isOwner } from "@/lib/owner";
 
 /** The pass decides what is in the HTML, so this shell renders per request. */
@@ -34,7 +36,17 @@ export default async function StrategyPage() {
           </p>
         </header>
         <PapersNote />
-        <StrategyForecastPanel locked={!owner} />
+        {owner ? (
+          <StrategyForecastPanel />
+        ) : (
+          <PaywallGate
+            title="The plan sheet, behind the pass"
+            copy="Every priced plan for the weekend, the desk's written read and the assumptions behind the call. The model's track record below stays public."
+            height={620}
+          >
+            <StrategyPreview />
+          </PaywallGate>
+        )}
         <ForecastRecordPanel locked={!owner} />
       </div>
     </div>

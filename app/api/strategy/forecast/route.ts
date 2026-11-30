@@ -14,28 +14,16 @@ export async function GET(request: Request) {
   const gate = await guard(request, "forecast", LIMITS.forecast.limit, LIMITS.forecast.windowMs);
   if (!gate.ok) return gate.response;
 
+  // The sheet is what the pass sells; visitors are given nothing to read.
+  if (!(await isOwner())) {
+    return NextResponse.json(
+      { error: "The plan sheet is part of the paddock pass." },
+      { status: 401, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
+
   try {
     const forecast = await getNextForecast();
-    // The leading plan is the free sample; the rest of the sheet is the pass.
-    if (!(await isOwner())) {
-      return withGuardHeaders(
-        NextResponse.json(
-          {
-            ...forecast,
-            plans: forecast.plans.slice(0, 1),
-            // The call names the leading plan and its closest rival: keep the
-            // sentence the public head shows, drop the rest.
-            call: `${forecast.call.split(".")[0]}.`,
-          },
-          {
-            // One URL, two payloads: keep every cache out of the decision.
-            headers: { "Cache-Control": "private, no-store" },
-          },
-        ),
-        gate,
-      );
-    }
-    // A pass holder's copy is their own: never let an edge cache hand it on.
     return withGuardHeaders(
       NextResponse.json(forecast, { headers: { "Cache-Control": "private, no-store" } }),
       gate,

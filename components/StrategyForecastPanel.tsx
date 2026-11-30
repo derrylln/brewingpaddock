@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import AiReadText from "@/components/AiReadText";
-import PaywallGate from "@/components/PaywallGate";
 import type { AiRead } from "@/lib/ai";
 import type { StrategyForecast } from "@/lib/strategy-forecast";
 
@@ -22,46 +21,15 @@ function day(date: string): string {
   });
 }
 
-/** The plan cards the pass withholds, drawn blank so the blurred sheet still reads as a sheet. */
-function LockedPlans() {
-  return (
-    <div className="forecast-plans paywall-plans">
-      {[2, 3, 4].map((rank) => (
-        <div className="plan-card" key={rank}>
-          <div className="plan-top">
-            <span className="mono plan-rank">{String(rank).padStart(2, "0")}</span>
-            <h3 className="plan-label">————</h3>
-            <span className="mono plan-prob">—%</span>
-          </div>
-          <div className="prob-bar" aria-hidden="true">
-            <span style={{ width: `${44 - rank * 6}%` }} />
-          </div>
-          <div className="plan-stints" aria-hidden="true">
-            <span className="plan-stint cmp-medium">
-              <span className="mono">M</span>Medium
-            </span>
-            <span className="plan-stint cmp-hard">
-              <span className="mono">H</span>Hard
-            </span>
-          </div>
-          <div className="plan-meta mono">
-            <span>Pit L—</span>
-            <span className="risk-dot risk-medium">medium risk</span>
-            <span>+—s</span>
-          </div>
-          <p className="plan-note">——————————</p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /**
  * Pre-weekend plan forecast: what the stint model thinks each team will do on
  * Sunday, before a single lap has been run. The percentages come from pricing
  * every sensible plan under several weather and safety-car scenarios.
+ *
+ * Only mounted for pass holders — the route refuses without the owner cookie,
+ * and visitors get the blurred preview instead.
  */
-export default function StrategyForecastPanel({ locked = false }: { locked?: boolean }) {
+export default function StrategyForecastPanel() {
   const [forecast, setForecast] = useState<StrategyForecast | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [read, setRead] = useState<AiRead | null>(null);
@@ -148,7 +116,7 @@ export default function StrategyForecastPanel({ locked = false }: { locked?: boo
       </div>
 
       <div className="forecast-plans">
-        {(locked ? plans.slice(0, 1) : plans).map((plan, index) => (
+        {plans.map((plan, index) => (
           <article key={plan.id} className={`plan-card${index === 0 ? " is-favourite" : ""}`}>
             <div className="plan-top">
               <span className="mono plan-rank">{String(index + 1).padStart(2, "0")}</span>
@@ -176,14 +144,8 @@ export default function StrategyForecastPanel({ locked = false }: { locked?: boo
         ))}
       </div>
 
-      <PaywallGate
-        active={locked}
-        title="Three more plans, and the desk's read"
-        copy="The full sheet prices every compound and stop count for the weekend, with the desk's written read and the assumptions behind the call. Only the leading plan stays public."
-      >
-        {locked ? <LockedPlans /> : null}
-        <div className="forecast-body">
-          <div className="panel ai-panel">
+      <div className="forecast-body">
+        <div className="panel ai-panel">
           <div className="panel-head">
             <h3>The desk&apos;s read</h3>
             <span className={`mono ai-tag${read?.source === "ai" ? " is-live" : ""}`}>
@@ -214,8 +176,7 @@ export default function StrategyForecastPanel({ locked = false }: { locked?: boo
             ))}
           </ul>
         </div>
-        </div>
-      </PaywallGate>
+      </div>
     </section>
   );
 }
