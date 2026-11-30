@@ -15,6 +15,8 @@ on:
 
 permissions:
   contents: write
+  # The failed-run issue is opened with the repository token, not a PAT.
+  issues: write
 
 concurrency:
   group: fia-papers
@@ -35,7 +37,9 @@ jobs:
       - run: npm ci
 
       - name: Read the FIA documents
-        run: npm run reports:sync
+        run: |
+          set -o pipefail
+          npm run reports:sync 2>&1 | tee "$RUNNER_TEMP/fia-sync.log"
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           AI_MODEL: ${{ vars.AI_MODEL }}
@@ -51,3 +55,46 @@ jobs:
           git add data/fia-reports.json
           git commit -m "Read the FIA papers for the next race."
           git push
+
+      # A sync that dies leaves the site showing yesterday's papers with no sign
+      # anything went wrong, so a failure raises (or updates) one issue.
+      - name: Report a failed sync
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          body="$RUNNER_TEMP/fia-issue.md"
+          {
+            echo "The daily FIA papers sync failed on $(date -u +'%Y-%m-%d %H:%M UTC')."
+            echo
+            echo '```'
+            if [ -f "$RUNNER_TEMP/fia-sync.log" ]; then
+              tail -40 "$RUNNER_TEMP/fia-sync.log"
+            else
+              echo "No sync log was written — the job failed before the sync started."
+            fi
+            echo '```'
+            echo
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > "$body"
+          existing=$(gh issue list --state open --limit 100 --json number,title \
+            --jq '.[] | select(.title == "FIA papers sync is failing") | .number' | head -1)
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file "$body"
+          else
+            gh issue create --title "FIA papers sync is failing" --body-file "$body"
+          fi
+
+      # One issue, not one per bad night: the next clean run closes it.
+      - name: Close the issue after a clean run
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing=$(gh issue list --state open --limit 100 --json number,title \
+            --jq '.[] | select(.title == "FIA papers sync is failing") | .number' | head -1)
+          if [ -z "$existing" ]; then
+            exit 0
+          fi
+          gh issue comment "$existing" --body "The sync ran clean on $(date -u +'%Y-%m-%d %H:%M UTC') — closing."
+          gh issue close "$existing"

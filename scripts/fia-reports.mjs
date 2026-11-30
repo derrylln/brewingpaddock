@@ -51,6 +51,22 @@ const TEAMS = [
 
 const log = (...args) => console.log("[fia]", ...args);
 
+/**
+ * The run's outcome, written to the Actions job summary when this runs in CI.
+ * A pass that finds nothing and a pass that never happened look identical from
+ * the site, so every run leaves a line saying which event it read and whether
+ * the read changed.
+ */
+async function stepSummary(line) {
+  const target = process.env.GITHUB_STEP_SUMMARY;
+  if (!target) return;
+  try {
+    await fs.appendFile(target, `${line}\n`);
+  } catch (error) {
+    log(`could not write the job summary: ${error.message}`);
+  }
+}
+
 async function get(url, opts = {}) {
   const res = await fetch(url, {
     headers: { "User-Agent": UA, ...(opts.headers ?? {}) },
@@ -85,8 +101,13 @@ async function getWithRetry(url, opts = {}, attempts = 3) {
 /* ------------------------------------------------------------------ */
 
 function nextRace(snapshot) {
-  const now = Date.now() - 6 * 3600_000; // a race weekend runs into Monday
-  const upcoming = snapshot.schedule.find((race) => Date.parse(`${race.date}T12:00:00Z`) > now);
+  // The FIA keeps publishing after the chequered flag — stewards' decisions,
+  // curfew reports, the final classification — so the weekend just finished is
+  // held instead of handing over the moment the race ends. A race day's noon
+  // plus 36 hours keeps Monday's post-race paperwork with the weekend it
+  // belongs to.
+  const hold = Date.now() - 36 * 3600_000;
+  const upcoming = snapshot.schedule.find((race) => Date.parse(`${race.date}T12:00:00Z`) > hold);
   return upcoming ?? snapshot.schedule[snapshot.schedule.length - 1];
 }
 
@@ -756,9 +777,11 @@ async function main() {
   // was recorded, and the page treats a missing stamp as "no claim either way".
   let readCoveredAt = eventChanged ? null : previous.readCoveredAt ?? null;
   let teams = eventChanged ? [] : Array.isArray(previous.teams) ? previous.teams : [];
+  let readRegenerated = false;
   if (keyed && currentDocs.length > 0 && (targets.length > 0 || eventChanged)) {
     const summary = await summarise({ name: event.name, round: race.round }, currentDocs);
     if (summary) {
+      readRegenerated = true;
       read = summary.read;
       teams = summary.teams;
       readSource = "ai";
@@ -799,9 +822,24 @@ async function main() {
     return acc;
   }, {});
   log("impacts:", JSON.stringify(counts));
+
+  // One line per run, into the console and the job summary. "0 new" is a real
+  // outcome and should be readable without opening the log.
+  const readState = readRegenerated ? "rewritten" : eventChanged ? "dropped" : read ? "kept" : "none";
+  const summary = [
+    `${event.name} (round ${race.round})`,
+    `${listed.length} listed`,
+    `${pending.length} new`,
+    `read ${readState}${readRegenerated && aiModel ? ` via ${aiModel}` : ""}`,
+    `${payload.documents.length} kept`,
+  ].join(" · ");
+  log(`summary: ${summary}`);
+  await stepSummary(`**FIA papers** — ${summary}`);
 }
 
-main().catch((error) => {
+main().catch(async (error) => {
   console.error("[fia] failed:", error);
+  const message = String(error?.message ?? error).split("\n")[0];
+  await stepSummary(`**FIA papers — run failed:** ${message}`);
   process.exit(1);
 });
