@@ -4,13 +4,9 @@
  */
 const DEFAULTS = ["Race", "Forecast favourite", "What happened", "Verdict"];
 
-export default function RecordPreview({
-  columns = DEFAULTS,
-  rows = 5,
-}: {
-  columns?: string[];
-  rows?: number;
-}) {
+const ROWS = 5;
+
+export default function RecordPreview({ columns = DEFAULTS }: { columns?: string[] }) {
   return (
     <div className="record-table">
       <div className="record-row record-row-head mono">
@@ -18,7 +14,7 @@ export default function RecordPreview({
           <span key={column}>{column}</span>
         ))}
       </div>
-      {Array.from({ length: rows }, (_, index) => (
+      {Array.from({ length: ROWS }, (_, index) => (
         <div className="record-row" key={index}>
           <div className="record-race">
             <span className="mono record-round">R—</span>

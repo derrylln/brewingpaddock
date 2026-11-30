@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getForecastRecord } from "@/lib/forecast-record";
+import { getForecastRecord, heldCall } from "@/lib/forecast-record";
 import { isOwner } from "@/lib/owner";
 import { LIMITS, guard, withGuardHeaders } from "@/lib/rate-limit";
 
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
         // One URL, two payloads: never let a shared or browser cache keep one
         // and hand it to the other. The builder is memoised server-side anyway.
         NextResponse.json(
-          { ...record, rows: [] },
+          { ...record, rows: [], locked: record.locked ? heldCall(record.locked) : null },
           { headers: { "Cache-Control": "private, no-store" } },
         ),
         gate,

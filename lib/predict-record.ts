@@ -55,6 +55,22 @@ export type PredictRecordRow = {
   predictedSize: number;
 };
 
+/**
+ * What a visitor may see of the frozen ranking: that it exists and when it is
+ * scored. Every driver's probabilities behind it are the forecast, which is
+ * what the pass sells.
+ */
+export type HeldRanking = Pick<
+  SavedPrediction,
+  "season" | "round" | "raceName" | "date" | "start" | "savedAt"
+> &
+  Partial<Pick<SavedPrediction, "ranking">>;
+
+export function heldRanking(locked: HeldRanking): HeldRanking {
+  const { season, round, raceName, date, start, savedAt } = locked;
+  return { season, round, raceName, date, start, savedAt };
+}
+
 export type PredictRecord = {
   season: number;
   rows: PredictRecordRow[];
@@ -69,8 +85,8 @@ export type PredictRecord = {
   top10Rate: number | null;
   /** Rounds with a full top ten to score, the denominator of `top10Rate`. */
   top10Rounds: number;
-  /** The next race's frozen ranking, waiting on the flag. */
-  locked: SavedPrediction | null;
+  /** The next race's frozen ranking, waiting on the flag; its order only for pass holders. */
+  locked: HeldRanking | null;
   note: string;
 };
 

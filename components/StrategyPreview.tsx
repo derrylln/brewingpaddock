@@ -3,11 +3,14 @@
  * preview, it exists so a locked page can show what the pass buys without
  * pricing a single plan: nothing here comes from the forecast.
  */
-const PLANS = [
-  { rank: 1, width: 43, compounds: ["medium", "soft"] as const },
-  { rank: 2, width: 27, compounds: ["soft", "soft"] as const },
-  { rank: 3, width: 19, compounds: ["medium", "hard"] as const },
-  { rank: 4, width: 11, compounds: ["hard", "soft"] as const },
+const COMPOUND = { soft: "Soft", medium: "Medium", hard: "Hard" };
+type Compound = keyof typeof COMPOUND;
+
+const PLANS: Array<{ rank: number; width: number; compounds: Compound[] }> = [
+  { rank: 1, width: 43, compounds: ["medium", "soft"] },
+  { rank: 2, width: 27, compounds: ["soft", "soft"] },
+  { rank: 3, width: 19, compounds: ["medium", "hard"] },
+  { rank: 4, width: 11, compounds: ["hard", "soft"] },
 ];
 
 export default function StrategyPreview() {
@@ -41,7 +44,7 @@ export default function StrategyPreview() {
               {plan.compounds.map((compound, index) => (
                 <span key={`${compound}-${index}`} className={`plan-stint cmp-${compound}`}>
                   <span className="mono">{compound[0].toUpperCase()}</span>
-                  {compound === "medium" ? "Medium" : compound === "soft" ? "Soft" : "Hard"}
+                  {COMPOUND[compound]}
                 </span>
               ))}
             </div>

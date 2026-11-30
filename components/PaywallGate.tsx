@@ -29,24 +29,20 @@ function LockGlyph() {
  * real thing would still pay for the fetch and the model call behind it.
  */
 export default function PaywallGate({
-  active = true,
   compact = false,
   title,
   copy,
   children,
   height,
 }: {
-  /** When false the children are rendered untouched, for pass holders. */
-  active?: boolean;
   /** A smaller card, for a lock that sits inside a panel rather than a page. */
   compact?: boolean;
   title: string;
   copy: string;
   children: ReactNode;
+  /** How much of the blurred content to show before the fade. */
   height?: number;
 }) {
-  if (!active) return <>{children}</>;
-
   return (
     <section className={compact ? "paywall is-compact" : "paywall"} aria-label="Pass holders only">
       <div className="paywall-card">

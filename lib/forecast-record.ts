@@ -61,6 +61,22 @@ export type ForecastRecordRow = {
   pitDelta: number | null;
 };
 
+/**
+ * What a visitor may see of the frozen call: that it exists and when it is
+ * scored. The plan sheet itself is what the pass sells, so it is optional and
+ * simply absent from a public payload.
+ */
+export type HeldCall = Pick<
+  SavedForecast,
+  "season" | "round" | "raceName" | "circuitName" | "date" | "start" | "savedAt"
+> &
+  Partial<Pick<SavedForecast, "favourite" | "plans" | "call" | "scenarios">>;
+
+export function heldCall(locked: HeldCall): HeldCall {
+  const { season, round, raceName, circuitName, date, start, savedAt } = locked;
+  return { season, round, raceName, circuitName, date, start, savedAt };
+}
+
 export type ForecastRecord = {
   season: number;
   rows: ForecastRecordRow[];
@@ -69,8 +85,8 @@ export type ForecastRecord = {
   replayed: number;
   stopsHits: number;
   meanPitError: number | null;
-  /** The next race's frozen call, waiting on the flag. */
-  locked: SavedForecast | null;
+  /** The next race's frozen call, waiting on the flag; its plan only for pass holders. */
+  locked: HeldCall | null;
   note: string;
 };
 

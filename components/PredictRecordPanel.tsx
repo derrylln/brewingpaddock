@@ -102,10 +102,10 @@ export default function PredictRecordPanel({ locked = false }: { locked?: boolea
               <strong>
                 R{record.locked.round} · {record.locked.raceName}
               </strong>{" "}
-              {/* The locked-in ranking is the forecast: it opens with the pass. */}
-              {locked
-                ? "— the ranking is locked in until the flag"
-                : `— ${record.locked.ranking.slice(0, 3).map((row) => row.code).join(" · ")}`}
+              {/* The order only arrives for pass holders; render nothing if it did not. */}
+              {record.locked.ranking
+                ? `— ${record.locked.ranking.slice(0, 3).map((row) => row.code).join(" · ")}`
+                : "— the ranking is locked in until the flag"}
             </p>
           </div>
           <span className="mono record-dim">
