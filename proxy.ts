@@ -28,6 +28,11 @@ export const config = {
   matcher: [
     // Everything except Next internals and static files.
     "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    // Clerk auto-proxies on *.vercel.app and serves clerk.browser.js and the UI
+    // bundle from /__clerk/npm/...js. Those end in .js, so the static-file rule
+    // above skips them; without this entry the script 404s and the sign-in
+    // button renders but does nothing.
+    "/__clerk/(.*)",
     // Always run for API routes.
     "/(api|trpc)(.*)",
   ],
