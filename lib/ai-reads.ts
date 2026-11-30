@@ -111,15 +111,24 @@ export async function debriefRead(
     `Template copy already shown to the reader: ${facts.paragraphs.join(" ")}`,
   ].join("\n");
 
-  const completion = await aiText({
-    system: VOICE,
-    user: `DATA\n${data}\n\nTASK\nWrite two paragraphs that add something the template copy does not: the strategic story of the race — where the win was actually decided, and what it means for the next round. Use only these facts. Do not repeat the headline.`,
-    maxTokens: 300,
-  });
+  // The race page re-renders every five minutes, and a finished race's read does
+  // not change between them: keyed on the round's own facts so a re-render is
+  // served from the cache instead of paying for another model call.
+  return cached<AiRead | null>(
+    `ai:debrief:v1:${facts.raceName}:${resultsCount}:${facts.headline.slice(0, 48)}`,
+    15 * 60_000,
+    async () => {
+      const completion = await aiText({
+        system: VOICE,
+        user: `DATA\n${data}\n\nTASK\nWrite two paragraphs that add something the template copy does not: the strategic story of the race — where the win was actually decided, and what it means for the next round. Use only these facts. Do not repeat the headline.`,
+        maxTokens: 300,
+      });
 
-  return completion
-    ? { text: completion.text, source: "ai", model: completion.model }
-    : null;
+      return completion
+        ? { text: completion.text, source: "ai", model: completion.model }
+        : null;
+    },
+  );
 }
 
 /** Read on the pre-weekend race-plan forecast. */

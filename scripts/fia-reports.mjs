@@ -740,15 +740,23 @@ async function main() {
       ? null
       : `The FIA has published ${currentDocs.length} document${currentDocs.length === 1 ? "" : "s"} for the ${event.name} weekend so far. ${notable} ${notable === 1 ? "looks" : "look"} race-relevant — the rest is scrutineering and paperwork.`;
 
+  // A new event's paperwork is not the last weekend's. A read written for Qatar
+  // must not be carried onto the Abu Dhabi page: its stamp covers documents that
+  // are all older than the ones to come, so the staleness note would stay quiet
+  // while the paragraph described the wrong race.
+  const eventChanged = Boolean(previous.event?.name) && previous.event.name !== event.name;
+  if (eventChanged) log(`event changed ${previous.event.name} -> ${event.name}; dropping the old read`);
+
   // The read describes the weekend's paperwork, so it is regenerated whenever
-  // there was something new to read; otherwise the previous one is kept.
-  let read = previous.read ?? null;
-  let readSource = previous.readSource ?? null;
+  // there was something new to read or the event changed; otherwise the previous
+  // one is kept.
+  let read = eventChanged ? null : previous.read ?? null;
+  let readSource = eventChanged ? null : previous.readSource ?? null;
   // What the stored read actually describes; null on files written before this
   // was recorded, and the page treats a missing stamp as "no claim either way".
-  let readCoveredAt = previous.readCoveredAt ?? null;
-  let teams = Array.isArray(previous.teams) ? previous.teams : [];
-  if (keyed && targets.length > 0 && currentDocs.length > 0) {
+  let readCoveredAt = eventChanged ? null : previous.readCoveredAt ?? null;
+  let teams = eventChanged ? [] : Array.isArray(previous.teams) ? previous.teams : [];
+  if (keyed && currentDocs.length > 0 && (targets.length > 0 || eventChanged)) {
     const summary = await summarise({ name: event.name, round: race.round }, currentDocs);
     if (summary) {
       read = summary.read;
@@ -773,7 +781,7 @@ async function main() {
     },
     sourceUrl: eventUrl,
     latestPublishedAt: top,
-    model: aiModel ?? previous.model ?? null,
+    model: aiModel ?? (eventChanged ? null : previous.model) ?? null,
     read: read ?? fallbackRead,
     readSource: readSource ?? (fallbackRead ? "rules" : null),
     readCoveredAt,

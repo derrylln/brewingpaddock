@@ -17,6 +17,11 @@ export const metadata: Metadata = {
 
 export default function PapersPage() {
   const race = REPORTS.event;
+  // The saved batch belongs to whichever event the daily sync last read. Once
+  // that race has run its paperwork is the last race's, so the page names it by
+  // its date instead of calling it the next one.
+  const raceDay = race ? new Date(`${race.date}T12:00:00Z`) : null;
+  const finished = raceDay !== null && raceDay.getTime() < Date.now();
   const current = eventDocuments();
   const watch = watchDocuments(4);
   const latest = current[0] ?? REPORTS.documents[0] ?? null;
@@ -43,14 +48,14 @@ export default function PapersPage() {
 
         <div className="papers-facts">
           <div className="papers-fact">
-            <span className="mono">Next race</span>
+            <span className="mono">{finished ? "Last race" : "Next race"}</span>
             <strong>{race?.raceName ?? "—"}</strong>
             <em>{race ? reportDate(`${race.date}T12:00:00Z`) : "calendar pending"}</em>
           </div>
           <div className="papers-fact">
             <span className="mono">Documents</span>
             <strong>{current.length}</strong>
-            <em>published for this weekend</em>
+            <em>{finished ? "published for that weekend" : "published for this weekend"}</em>
           </div>
           <div className="papers-fact">
             <span className="mono">Latest paper</span>
