@@ -1,5 +1,6 @@
 import { cache } from "react";
 import snapshotJson from "@/data/snapshot.json";
+import { readArchive, writeArchive } from "@/lib/archive";
 import {
   getOpenF1SeasonTable,
   getPitStopsFromOpenF1,
@@ -126,7 +127,7 @@ type Snapshot = {
 export const SNAPSHOT = snapshotJson as unknown as Snapshot;
 
 /** Where a panel's rows actually came from. */
-export type DataSource = "live" | "openf1" | "snapshot" | "none";
+export type DataSource = "live" | "openf1" | "archive" | "snapshot" | "none";
 
 type Resolved<T> = { rows: T; source: DataSource };
 
@@ -350,15 +351,26 @@ const resolveRaceResults = cache(
     const data = await requestJson<Envelope<ResultsEnvelope>>(
       `${season}/${round}/results.json?limit=40`,
     );
+    const archiveKey = `results-${season}-${round}`;
     const live = data?.MRData.RaceTable?.Races?.[0]?.Results ?? [];
-    if (live.length > 0) return { rows: live, source: "live" };
+    if (live.length > 0) {
+      await writeArchive(archiveKey, live).catch(() => {});
+      return { rows: live, source: "live" };
+    }
 
     // Same second source as qualifying: OpenF1 classifies the race when Jolpica will not.
     const race = (await getSchedule(season)).find((entry) => entry.round === String(round));
     if (race) {
       const second = await getRaceResultsFromOpenF1({ date: race.date }, openF1Directory());
-      if (second && second.length > 0) return { rows: second, source: "openf1" };
+      if (second && second.length > 0) {
+        await writeArchive(archiveKey, second).catch(() => {});
+        return { rows: second, source: "openf1" };
+      }
     }
+
+    // A finished classification is stable, so the last good copy beats a blank.
+    const archived = await readArchive<RaceResult[]>(archiveKey).catch(() => null);
+    if (archived && archived.length > 0) return { rows: archived, source: "archive" };
 
     return bundled(
       season === SNAPSHOT.season
@@ -461,16 +473,27 @@ const resolvePitStops = cache(
     const data = await requestJson<Envelope<PitEnvelope>>(
       `${season}/${round}/pitstops.json?limit=200`,
     );
+    const archiveKey = `pits-${season}-${round}`;
     const live = data?.MRData.RaceTable?.Races?.[0]?.PitStops ?? [];
-    if (live.length > 0) return { rows: live, source: "live" };
+    if (live.length > 0) {
+      await writeArchive(archiveKey, live).catch(() => {});
+      return { rows: live, source: "live" };
+    }
 
     // Same second source as results: the strategist's record cannot score a race
     // without a pit log, and Jolpica throttling used to drop the newest round.
     const race = (await getSchedule(season)).find((entry) => entry.round === String(round));
     if (race) {
       const second = await getPitStopsFromOpenF1({ date: race.date }, openF1Directory());
-      if (second && second.length > 0) return { rows: second, source: "openf1" };
+      if (second && second.length > 0) {
+        await writeArchive(archiveKey, second).catch(() => {});
+        return { rows: second, source: "openf1" };
+      }
     }
+
+    // A pit log does not change after the race, so the last good copy stands in.
+    const archived = await readArchive<PitStop[]>(archiveKey).catch(() => null);
+    if (archived && archived.length > 0) return { rows: archived, source: "archive" };
 
     return bundled(
       season === SNAPSHOT.season ? (SNAPSHOT.races[String(round)]?.pits ?? []) : [],

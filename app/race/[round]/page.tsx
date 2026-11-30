@@ -167,9 +167,11 @@ export default async function RacePage({ params }: Props) {
       const origin =
         sources[panel] === "openf1"
           ? "from OpenF1"
-          : sources[panel] === "snapshot"
-            ? `from the ${snapshotDay} snapshot`
-            : "unavailable";
+          : sources[panel] === "archive"
+            ? "from the last good read"
+            : sources[panel] === "snapshot"
+              ? `from the ${snapshotDay} snapshot`
+              : "unavailable";
       return `${label} ${origin}`;
     });
 

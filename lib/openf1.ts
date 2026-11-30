@@ -1,3 +1,4 @@
+import { readArchive, writeArchive } from "@/lib/archive";
 import { cached } from "@/lib/cache";
 import type { ConstructorStanding, DriverStanding, PitStop, RaceResult } from "@/lib/f1";
 import {
@@ -425,6 +426,19 @@ function weekendKind(name: string): WeekendSession["kind"] {
  * they are listed so the reader can see what is still to come.
  */
 export async function getWeekendSessions(race: { date: string }): Promise<WeekendSession[] | null> {
+  const live = await weekendSessionsLive(race);
+  if (live && live.some((session) => session.rows.length > 0)) {
+    await writeArchive(`weekend-${race.date}`, live).catch(() => {});
+    return live;
+  }
+  // A throttled read is not an empty weekend: a completed session's times do not
+  // change, so the last good copy is still the truth.
+  const saved = await readArchive<WeekendSession[]>(`weekend-${race.date}`).catch(() => null);
+  if (saved && saved.length > 0) return saved;
+  return live;
+}
+
+async function weekendSessionsLive(race: { date: string }): Promise<WeekendSession[] | null> {
   try {
     return await cached(`openf1:weekend:${race.date}`, TTL.weekend, async () => {
       const day = Date.parse(`${race.date}T00:00:00Z`);

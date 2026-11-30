@@ -23,6 +23,7 @@ const SOURCE_LABELS: Record<string, string> = {
 function sourceText(key: string, source: DataSource, snapshotDay: string): string {
   const label = SOURCE_LABELS[key] ?? key;
   if (source === "openf1") return `${label} from OpenF1`;
+  if (source === "archive") return `${label} from the last good read`;
   if (source === "snapshot") return `${label} from the ${snapshotDay} snapshot`;
   return `${label} unavailable`;
 }
