@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import ForecastRecordPanel from "@/components/ForecastRecordPanel";
 import PapersNote from "@/components/PapersNote";
 import StrategyForecastPanel from "@/components/StrategyForecastPanel";
+import { isOwner } from "@/lib/owner";
 
-/** The papers strip names the upcoming race, so the shell refreshes with the calendar. */
-export const revalidate = 300;
+/** The pass decides what is in the HTML, so this shell renders per request. */
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Race strategist",
@@ -12,7 +13,9 @@ export const metadata: Metadata = {
     "The most likely race plan for the next grand prix, priced across weather and safety-car scenarios, then scored against the actual pit stops of past rounds.",
 };
 
-export default function StrategyPage() {
+export default async function StrategyPage() {
+  const owner = await isOwner();
+
   return (
     <div className="page">
       <div className="shell">
@@ -31,7 +34,7 @@ export default function StrategyPage() {
           </p>
         </header>
         <PapersNote />
-        <StrategyForecastPanel />
+        <StrategyForecastPanel locked={!owner} />
         <ForecastRecordPanel />
       </div>
     </div>

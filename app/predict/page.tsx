@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import PaywallGate from "@/components/PaywallGate";
+import PredictPreview from "@/components/PredictPreview";
 import PredictRecordPanel from "@/components/PredictRecordPanel";
 import Predictor from "@/components/Predictor";
+import { isOwner } from "@/lib/owner";
 
 export const metadata: Metadata = {
   title: "Race predictor",
@@ -8,7 +11,12 @@ export const metadata: Metadata = {
     "A seeded Monte Carlo forecast for the next Grand Prix, built on qualifying pace, recent form, championship weight, consistency and team strength.",
 };
 
-export default function PredictPage() {
+/** The page is rendered per request: the pass decides what is in the HTML. */
+export const dynamic = "force-dynamic";
+
+export default async function PredictPage() {
+  const owner = await isOwner();
+
   return (
     <div className="page">
       <div className="shell">
@@ -26,8 +34,20 @@ export default function PredictPage() {
             against the classification, with older rounds replayed on the data of the time.
           </p>
         </header>
-        <Predictor />
-        <PredictRecordPanel />
+        {owner ? (
+          <>
+            <Predictor />
+            <PredictRecordPanel />
+          </>
+        ) : (
+          <PaywallGate
+            title="The whole grid, behind the pass"
+            copy="Podium and win probabilities, the factor breakdown, the backtest and every frozen call of the season. Open the pass to run the forecast."
+            height={620}
+          >
+            <PredictPreview />
+          </PaywallGate>
+        )}
       </div>
     </div>
   );

@@ -1488,6 +1488,124 @@ select.input {
   margin-bottom: 12px;
 }
 
+/* paywall */
+
+.paywall {
+  margin-top: 14px;
+}
+
+.paywall-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--red);
+  border-radius: var(--r-lg);
+  background: linear-gradient(90deg, rgba(225, 6, 0, 0.09), rgba(var(--wash-rgb), 0.012) 62%);
+}
+
+.paywall-lock {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid rgba(225, 6, 0, 0.38);
+  background: rgba(225, 6, 0, 0.08);
+  color: var(--red);
+}
+
+.paywall-lock svg {
+  width: 21px;
+  height: 21px;
+}
+
+.paywall-copy h3 {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 6px 0 5px;
+}
+
+.paywall-copy p {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.paywall-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  padding-left: 18px;
+  border-left: 1px solid var(--line);
+}
+
+.paywall-soon {
+  cursor: default;
+}
+
+/* The withheld content: shape without detail, and no way to click into it. */
+.paywall-body {
+  position: relative;
+  margin-top: 14px;
+  max-height: 560px;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.paywall-body > * {
+  filter: blur(7px);
+  opacity: 0.5;
+}
+
+.paywall-body::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 180px;
+  background: linear-gradient(to bottom, transparent, var(--bg) 90%);
+}
+
+.paywall-plans {
+  margin-bottom: 14px;
+}
+
+.unlock-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 560px;
+}
+
+.unlock-row {
+  display: flex;
+  gap: 10px;
+}
+
+.unlock-row .input {
+  flex: 1;
+}
+
+@media (max-width: 860px) {
+  .paywall-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .paywall-actions {
+    grid-column: 2;
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
 /* modules */
 
 .modules {
