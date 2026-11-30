@@ -152,7 +152,7 @@ export default async function HomePage() {
               <div className="champ-banner-main">
                 <span className="champ-flag" style={{ background: teamColour(leader.constructor.constructorId) }} />
                 <div>
-                  <p className="mono kicker-red">Championship leader</p>
+                  <p className="mono kicker-red">{clinched ? "World champion" : "Championship leader"}</p>
                   <h3 className="champ-name">
                     {leader.driver.givenName} {leader.driver.familyName}
                   </h3>
@@ -178,7 +178,9 @@ export default async function HomePage() {
               </div>
               <p className="champ-banner-note">
                 {clinched
-                  ? `With ${remaining} rounds left and ${remaining * 25} points on the table, the gap of ${gap} is already mathematically out of reach.`
+                  ? remaining > 0
+                    ? `The title is settled — ${leader.driver.familyName} has already won the ${season} drivers' championship, with ${remaining} round${remaining === 1 ? "" : "s"} left and a gap of ${gap} no one can close.`
+                    : `The title is settled — ${leader.driver.familyName} is the ${season} drivers' champion, finishing ${gap} points clear.`
                   : `${remaining * 25} points remain — the fight is live.`}
               </p>
             </div>
@@ -186,7 +188,7 @@ export default async function HomePage() {
 
           <div className="split">
             <div className="panel panel-table">
-              <StandingsTable standings={standings} limit={12} />
+              <StandingsTable standings={standings} scrollable={standings.length > 12} />
             </div>
             <aside className="champ-aside">
               <div className="panel constructors">

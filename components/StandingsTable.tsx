@@ -6,15 +6,20 @@ import { teamColour, teamName } from "@/lib/teams";
 export default function StandingsTable({
   standings,
   limit = 10,
+  scrollable = false,
 }: {
   standings: DriverStanding[];
   limit?: number;
+  scrollable?: boolean;
 }) {
-  const rows = standings.slice(0, limit);
+  const rows = scrollable ? standings : standings.slice(0, limit);
   const maxPoints = Math.max(1, ...standings.map((entry) => entry.points));
 
   return (
-    <div className="table-wrap">
+    <div
+      className={scrollable ? "table-wrap is-scroll" : "table-wrap"}
+      {...(scrollable ? { tabIndex: 0, role: "region", "aria-label": "Full drivers' standings" } : {})}
+    >
       <table className="data-table standings-table">
         <thead>
           <tr>
