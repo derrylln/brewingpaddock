@@ -2722,10 +2722,10 @@ select.input {
 }
 
 /* One single column of copy at every width, stacked in reading order like the
-   phone layout. Held to a comfortable measure so a desktop line never sprawls
-   edge to edge, but nothing is split into two columns. */
+   phone layout, running the same panel width as the AI read below it so the
+   section reads as one block rather than half-width and full-width pieces. */
 .debrief-body {
-  max-width: 70ch;
+  max-width: none;
 }
 
 .tag-row {
@@ -3318,7 +3318,9 @@ select.input {
 
 .debrief-ai {
   margin-top: 26px;
-  padding: 2px 0 0 18px;
+  /* Bottom padding so the last line of the read sits clear of the block edge
+     and the red rail spans the whole text. */
+  padding: 2px 0 18px 18px;
   border-left: 2px solid var(--red);
   display: flex;
   flex-direction: column;
@@ -3344,8 +3346,8 @@ select.input {
   margin: 0;
   align-self: stretch;
   min-width: 0;
-  /* Same single-column measure as the debrief copy it follows. */
-  max-width: 70ch;
+  /* Full panel width, matching the debrief copy above. */
+  max-width: none;
 }
 
 /* From tablet up the label goes back to the left and the read takes everything
@@ -3359,7 +3361,6 @@ select.input {
 
   .debrief-ai .debrief-deck {
     flex: 1 1 auto;
-    max-width: none;
   }
 }
 
