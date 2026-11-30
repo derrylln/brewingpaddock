@@ -511,68 +511,77 @@ export const getRaceData = cache(
  * Every result row of the season. Jolpica paginates result ROWS (max 100 per page), so a race
  * can span pages: fetch every page, then merge the partial classifications back by round.
  */
-export const getSeasonResults = cache(async (season: number): Promise<SeasonResults> => {
+/** Jolpica paginates result rows, so a season can span several pages. */
+async function fetchSeasonResultPages(season: number): Promise<SeasonResults> {
   const path = (offset: number) => `${season}/results.json?limit=100&offset=${offset}`;
   const first = await requestJson<Envelope<ResultsEnvelope>>(path(0), 600);
+  if (!first) return [];
+
+  const total = Number(first.MRData.total ?? 0);
+  const extraPages = Math.max(0, Math.ceil(total / 100) - 1);
+  // Offsets are known once the total is in, so the remaining pages go out together
+  // instead of one after another. The request gate still caps concurrency.
+  const rest = await Promise.all(
+    Array.from({ length: extraPages }, (_, index) =>
+      requestJson<Envelope<ResultsEnvelope>>(path((index + 1) * 100), 600),
+    ),
+  );
 
   const byRound = new Map<number, { round: number; raceName: string; results: RaceResult[] }>();
-  if (first) {
-    const total = Number(first.MRData.total ?? 0);
-    const extraPages = Math.max(0, Math.ceil(total / 100) - 1);
-    // Offsets are known once the total is in, so the remaining pages go out together
-    // instead of one after another. The request gate still caps concurrency.
-    const rest = await Promise.all(
-      Array.from({ length: extraPages }, (_, index) =>
-        requestJson<Envelope<ResultsEnvelope>>(path((index + 1) * 100), 600),
-      ),
-    );
-
-    for (const page of [first, ...rest]) {
-      for (const race of page?.MRData.RaceTable?.Races ?? []) {
-        const round = Number(race.round);
-        const entry = byRound.get(round) ?? { round, raceName: race.raceName, results: [] };
-        for (const result of race.Results ?? []) {
-          if (!entry.results.some((row) => row.Driver.driverId === result.Driver.driverId)) {
-            entry.results.push(result);
-          }
+  for (const page of [first, ...rest]) {
+    for (const race of page?.MRData.RaceTable?.Races ?? []) {
+      const round = Number(race.round);
+      const entry = byRound.get(round) ?? { round, raceName: race.raceName, results: [] };
+      for (const result of race.Results ?? []) {
+        if (!entry.results.some((row) => row.Driver.driverId === result.Driver.driverId)) {
+          entry.results.push(result);
         }
-        byRound.set(round, entry);
       }
+      byRound.set(round, entry);
     }
   }
 
-  const merged = [...byRound.values()]
+  return [...byRound.values()]
     .map((entry) => ({
       ...entry,
       results: entry.results.sort((a, b) => Number(a.position) - Number(b.position)),
     }))
     .sort((a, b) => a.round - b.round);
+}
 
-  const base = merged.length > 0
-    ? merged
-    : season === SNAPSHOT.season
-      ? SNAPSHOT.seasonResults
-      : [];
-
-  // Jolpica throttles the shared egress often enough that the newest completed
-  // round can be absent from what it does return (and from the bundled snapshot).
-  // OpenF1 classifies that race, so the season the model and the records walk is
-  // completed from the second source instead of quietly ending a round early.
+export const getSeasonResults = cache(async (season: number): Promise<SeasonResults> => {
+  // The bundled snapshot already holds every result it covers, so the live walk
+  // only has to complete the rounds since. Paging the whole season cost five
+  // Jolpica requests on every model build — on this deployment's shared egress
+  // that is how a page ends up with a partial season.
+  const base = season === SNAPSHOT.season ? [...SNAPSHOT.seasonResults] : [];
   const schedule = await getSchedule(season).catch(() => [] as Race[]);
   const known = new Set(base.map((entry) => entry.round));
+
+  if (base.length === 0) {
+    for (const entry of await fetchSeasonResultPages(season)) {
+      if (known.has(entry.round)) continue;
+      base.push(entry);
+      known.add(entry.round);
+    }
+  }
+
+  // Jolpica throttles the shared egress often enough that the newest completed
+  // round can be missing. Its own round endpoint is asked first, and that call
+  // already falls through to OpenF1 — so the season the model and the records
+  // walk is completed from the second source instead of ending a round early.
   const missing = schedule
     .filter((race) => raceFinished(race) && !known.has(Number(race.round)))
     .slice(-3);
-  if (missing.length === 0) return base;
-
-  const filled = [...base];
   for (const race of missing) {
-    const second = await getRaceResultsFromOpenF1({ date: race.date }, openF1Directory());
-    if (second && second.length > 0) {
-      filled.push({ round: Number(race.round), raceName: race.raceName, results: second });
-    }
+    const round = Number(race.round);
+    const results = await getRaceResults(season, race.round).catch(() => [] as RaceResult[]);
+    if (results.length === 0) continue;
+    base.push({ round, raceName: race.raceName, results });
+    known.add(round);
   }
-  return filled.sort((a, b) => a.round - b.round);
+
+  return base.sort((a, b) => a.round - b.round);
 });
 
 export type SeasonSources = {

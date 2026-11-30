@@ -341,32 +341,39 @@ export type WeekendGridRow = { position: number; code: string; lap: number | nul
  */
 export async function getWeekendQualifying(race: { date: string }): Promise<WeekendGridRow[] | null> {
   try {
-    const raceDay = Date.parse(`${race.date}T00:00:00Z`);
-    if (!Number.isFinite(raceDay)) return null;
-    const sessions = await rawSessions();
-    const session = sessions.find((s) => {
-      if (s.session_name !== "Qualifying") return false;
-      const at = Date.parse(s.date_start);
-      return at <= raceDay + 4 * 3600_000 && at >= raceDay - 3 * 86_400_000;
+    return await cached(`openf1:grid:${race.date}`, TTL.weekend, async () => {
+      const raceDay = Date.parse(`${race.date}T00:00:00Z`);
+      if (!Number.isFinite(raceDay)) return null;
+      const sessions = await rawSessions();
+      const session = sessions.find((s) => {
+        if (s.session_name !== "Qualifying") return false;
+        const at = Date.parse(s.date_start);
+        return at <= raceDay + 4 * 3600_000 && at >= raceDay - 3 * 86_400_000;
+      });
+      if (!session) return null;
+
+      const [grid, drivers] = await Promise.all([
+        of1<OpenF1GridRow[]>(`/starting_grid?session_key=${session.session_key}`, 12000, 3),
+        sessionDrivers(session.session_key),
+      ]);
+      // A throttled grid is not a session without one: throw so the blank is not
+      // cached and the next request can read it.
+      if (!grid) throw new Error("OpenF1 starting grid unavailable");
+      if (grid.length === 0 || !drivers) return null;
+
+      const codeByNumber = new Map(
+        drivers.map((driver) => [driver.driver_number, driver.name_acronym]),
+      );
+      const rows = grid
+        .filter((row) => codeByNumber.has(row.driver_number))
+        .sort((a, b) => a.position - b.position)
+        .map((row) => ({
+          position: row.position,
+          code: codeByNumber.get(row.driver_number) as string,
+          lap: row.lap_duration ?? null,
+        }));
+      return rows.length > 0 ? rows : null;
     });
-    if (!session) return null;
-
-    const [grid, drivers] = await Promise.all([
-      of1<OpenF1GridRow[]>(`/starting_grid?session_key=${session.session_key}`, 12000, 2),
-      sessionDrivers(session.session_key),
-    ]);
-    if (!grid || grid.length === 0 || !drivers) return null;
-
-    const codeByNumber = new Map(drivers.map((driver) => [driver.driver_number, driver.name_acronym]));
-    const rows = grid
-      .filter((row) => codeByNumber.has(row.driver_number))
-      .sort((a, b) => a.position - b.position)
-      .map((row) => ({
-        position: row.position,
-        code: codeByNumber.get(row.driver_number) as string,
-        lap: row.lap_duration ?? null,
-      }));
-    return rows.length > 0 ? rows : null;
   } catch {
     return null;
   }
