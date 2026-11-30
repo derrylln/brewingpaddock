@@ -3,9 +3,14 @@ name: FIA papers
 # One ingest + one model pass a day. The result is committed, so the site never
 # calls a model when somebody opens the page, and a deploy is triggered by the
 # data change itself.
+#
+# 20:10 UTC rather than the morning: the FIA publishes an event's documents
+# through the European evening, so a morning run only ever read the previous
+# day's paperwork and the paddock read trailed the weekend by a day. An evening
+# pass reads the day's documents the day they land.
 on:
   schedule:
-    - cron: "20 6 * * *"
+    - cron: "10 20 * * *"
   workflow_dispatch:
 
 permissions:
