@@ -50,6 +50,13 @@ export default function SiteHeader() {
             <span className="live-dot" aria-hidden="true" />
             Live data
           </span>
+          <Link
+            href="/unlock"
+            className={`owner-link${pathname.startsWith("/unlock") ? " is-active" : ""}`}
+            aria-label="Owner access"
+          >
+            Owner
+          </Link>
         </div>
       </div>
     </header>
