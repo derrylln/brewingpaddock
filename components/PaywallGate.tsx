@@ -32,6 +32,7 @@ export default function PaywallGate({
   compact = false,
   title,
   copy,
+  price,
   children,
   height,
 }: {
@@ -39,6 +40,8 @@ export default function PaywallGate({
   compact?: boolean;
   title: string;
   copy: string;
+  /** The pass price, supplied by a server page so no env lands in a client bundle. */
+  price?: { usd: string; idr: string };
   children: ReactNode;
   /** How much of the blurred content to show before the fade. */
   height?: number;
@@ -55,6 +58,12 @@ export default function PaywallGate({
           <p>{copy}</p>
         </div>
         <div className="paywall-actions">
+          {price ? (
+            <span className="paywall-price">
+              <span>{price.usd} USD</span>
+              <span className="mono paywall-price-alt">or {price.idr} IDR</span>
+            </span>
+          ) : null}
           {compact ? null : <span className="btn btn-primary paywall-soon">Passes open soon</span>}
           <a className="mono text-link" href="/unlock">
             Owner? Sign in ↗

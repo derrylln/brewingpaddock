@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import OwnerSignIn from "@/components/OwnerSignIn";
 import { clerkConfigured } from "@/lib/clerk";
 import { isOwner } from "@/lib/owner";
+import { passPrice } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "Owner access",
@@ -14,6 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function UnlockPage() {
   const clerk = clerkConfigured();
   const owner = await isOwner();
+  const price = passPrice();
 
   return (
     <div className="page">
@@ -31,6 +33,20 @@ export default async function UnlockPage() {
             and signing out closes them again.
           </p>
         </header>
+
+        <div className="panel unlock-price">
+          <p className="mono field-label">Paddock pass</p>
+          <p className="pass-price">
+            <span>{price.usd}</span>
+            <span className="mono pass-price-currency">USD</span>
+            <span className="pass-price-or">or</span>
+            <span>{price.idr}</span>
+            <span className="mono pass-price-currency">IDR</span>
+          </p>
+          <p className="data-note mono">
+            One pass, two currencies. Passes are not on sale yet — this page signs the owner in.
+          </p>
+        </div>
 
         {clerk ? (
           <OwnerSignIn owner={owner} />

@@ -390,6 +390,22 @@ was ever handed out — no request reads that cookie any more, so retired holder
 are ordinary visitors again. The header's “Owner” link and `/unlock` (which is
 `noindex`) are the whole access path.
 
+## Pricing
+
+The paddock pass is quoted in two currencies: `$2.99 USD` for the headline and
+`Rp 49.000 IDR` for Indonesian visitors. `lib/pricing.ts` formats both, and the
+paywall and `/unlock` render them; a page passes the price into `PaywallGate` so
+no environment value is read in the browser.
+
+Both amounts are optional environment values, read at render time:
+
+- `PASS_PRICE_USD` — dollars, default `2.99`.
+- `PASS_PRICE_IDR` — rupiah, default `49000`.
+
+An unset or unreadable value falls back to the default rather than showing `$0`.
+This is the price as displayed: nothing in the app takes a payment, and there is
+no checkout behind the paywall yet.
+
 ## Deploying to Vercel
 
 Vercel builds and serves the Next.js app directly: no adapter, no Worker bundle, no `wrangler`.
@@ -413,6 +429,8 @@ Pushing to `main` deploys, and no Cloudflare credentials exist in this repositor
      `OWNER_EMAIL` is the one signed-in account that opens the owner sheets. See
      [Owner access](#owner-access). `OWNER_KEY` is no longer read and can be deleted from the
      project.
+   - `PASS_PRICE_USD` / `PASS_PRICE_IDR` — optional. The displayed pass price, defaulting to
+     `2.99` and `49000`. See [Pricing](#pricing).
 3. **Deployments → Redeploy** after adding or changing a variable: Vercel does not inject new values
    into a deployment that already exists.
 4. The daily **FIA papers** workflow commits `data/fia-reports.json`, and that push is what triggers

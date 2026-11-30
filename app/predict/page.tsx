@@ -4,6 +4,7 @@ import PredictPreview from "@/components/PredictPreview";
 import PredictRecordPanel from "@/components/PredictRecordPanel";
 import Predictor from "@/components/Predictor";
 import { isOwner } from "@/lib/owner";
+import { passPrice } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "Race predictor",
@@ -16,6 +17,7 @@ export const dynamic = "force-dynamic";
 
 export default async function PredictPage() {
   const owner = await isOwner();
+  const price = passPrice();
 
   return (
     <div className="page">
@@ -44,6 +46,7 @@ export default async function PredictPage() {
             <PaywallGate
               title="The whole grid, behind the pass"
               copy="Podium and win probabilities, the factor breakdown, the backtest and every frozen call of the season. Open the pass to run the forecast."
+              price={price}
               height={620}
             >
               <PredictPreview />

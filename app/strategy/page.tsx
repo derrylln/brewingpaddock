@@ -5,6 +5,7 @@ import PaywallGate from "@/components/PaywallGate";
 import StrategyForecastPanel from "@/components/StrategyForecastPanel";
 import StrategyPreview from "@/components/StrategyPreview";
 import { isOwner } from "@/lib/owner";
+import { passPrice } from "@/lib/pricing";
 
 /** The pass decides what is in the HTML, so this shell renders per request. */
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
 
 export default async function StrategyPage() {
   const owner = await isOwner();
+  const price = passPrice();
 
   return (
     <div className="page">
@@ -42,6 +44,7 @@ export default async function StrategyPage() {
           <PaywallGate
             title="The plan sheet, behind the pass"
             copy="Every priced plan for the weekend, the desk's written read and the assumptions behind the call. The model's track record below stays public."
+            price={price}
             height={620}
           >
             <StrategyPreview />
