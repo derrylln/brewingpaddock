@@ -1,8 +1,8 @@
 /**
- * Clerk is the second door to the owner pages: sign in with the owner account
- * and the pass is issued for you. It is optional on purpose — with no keys the
- * deployment keeps only the owner key, so the site never depends on a vendor
- * being configured, and a broken Clerk install cannot lock the owner out.
+ * Clerk is the only door to the owner pages: sign in with the account whose
+ * email matches `OWNER_EMAIL` and the sheets open. It is optional on purpose —
+ * with no keys the public site renders exactly as it always has, and a broken
+ * Clerk install closes the sheets instead of breaking the pages.
  */
 export function clerkConfigured(): boolean {
   return Boolean(

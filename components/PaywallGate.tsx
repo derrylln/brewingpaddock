@@ -57,7 +57,7 @@ export default function PaywallGate({
         <div className="paywall-actions">
           {compact ? null : <span className="btn btn-primary paywall-soon">Passes open soon</span>}
           <a className="mono text-link" href="/unlock">
-            Already have a key? Unlock ↗
+            Owner? Sign in ↗
           </a>
         </div>
       </div>

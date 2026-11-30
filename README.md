@@ -367,28 +367,28 @@ forecast, and the premium routes (`/api/predict`, `/api/strategy/forecast`,
 `/api/ai/strategy/forecast`, the two record endpoints) answer `401` or a
 redacted payload. Nothing is hidden with CSS alone.
 
-Either door is enough, and both are checked on every gated request:
+The only door is **Clerk plus `OWNER_EMAIL`**. `/unlock` shows a sign-in; a session
+counts for the owner only when the signed-in account's email matches
+`OWNER_EMAIL` (case-insensitive). Any other account is told it is not the owner
+account and sees the public site unchanged. Clerk needs
+`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`, and the check itself is
+`isOwner()` in `lib/owner.ts`.
 
-- **The owner key pass.** `OWNER_KEY` is a secret you choose. `POST /api/unlock`
-  compares the submitted key with the environment value and, on a match, sets the
-  `bp_owner` cookie — an SHA-256 digest of the key, never the key itself,
-  `httpOnly`, `sameSite=lax`, `secure` in production, one year. Wrong keys are
-  throttled (five attempts per five minutes per visitor, `lib/rate-limit.ts`) so
-  the key cannot be guessed at speed. `GET /api/unlock` clears the cookie.
-- **Clerk plus `OWNER_EMAIL`.** With both Clerk keys set, `/unlock` also offers a
-  sign-in. A session only counts for the owner when the signed-in account's email
-  matches `OWNER_EMAIL` (case-insensitive); any other account is told it is not
-  the owner account and sees the public site unchanged.
+Clerk is optional and loaded lazily (`lib/clerk.ts`, `proxy.ts`): with no keys the
+public site renders exactly as before and `/unlock` explains what to set, while a
+Clerk error logs and counts as "not the owner" rather than breaking the pages.
 
-The doors are independent. Clerk is optional and loaded lazily (`lib/clerk.ts`,
-`proxy.ts`): with no Clerk keys the deployment keeps the key door and never calls
-or imports the vendor, and a Clerk error logs and counts as "not the owner"
-rather than breaking the page. Neither door affects the public site; both only
-widen what `/strategy` and `/predict` render for that one browser or account.
+Signing out is a real sign-out. The button on `/unlock` ends the Clerk session in
+the browser (`signOut()` in `components/OwnerSignIn.tsx`), then `/api/signout`
+clears the retired `bp_owner` cookie so a browser that used the old owner-key pass
+leaves nothing behind. Non-owner accounts get the same button, so switching
+accounts is one click rather than clearing cookies.
 
-`/unlock` (also reachable from the “Owner” link in the header) is `noindex`, and
-the key form is the same page as the sign-in, so the URL is the only bookmark you
-need.
+There used to be a second door: an `OWNER_KEY` typed into `POST /api/unlock` that
+set a long-lived `bp_owner` cookie. It has been removed, and with it every key that
+was ever handed out — no request reads that cookie any more, so retired holders
+are ordinary visitors again. The header's “Owner” link and `/unlock` (which is
+`noindex`) are the whole access path.
 
 ## Deploying to Vercel
 
@@ -407,13 +407,12 @@ Pushing to `main` deploys, and no Cloudflare credentials exist in this repositor
      Redis** (free tier), connected to the project; the integration writes these names, or the
      `KV_REST_API_URL` / `KV_REST_API_TOKEN` pair, both of which are read. This is what makes the
      per-visitor and site-wide counters hold across instances; without it they are per instance.
-   - `OWNER_KEY` — optional. Turns on the key door on `/unlock`; use a long random value that is
-     not reused anywhere else.
-   - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` / `CLERK_SECRET_KEY` / `OWNER_EMAIL` — optional, and only
-     useful together. These turn on the Clerk door; the publishable key is public by design (save it
-     as **Config**, since Vercel will not keep it Secret under a `NEXT_PUBLIC_` name), the secret key
-     stays **Secret**, and `OWNER_EMAIL` is the one signed-in account that opens the owner sheets.
-     See [Owner access](#owner-access).
+   - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` / `CLERK_SECRET_KEY` / `OWNER_EMAIL` — the owner door, and
+     only useful together. The publishable key is public by design (save it as **Config**, since
+     Vercel will not keep it Secret under a `NEXT_PUBLIC_` name), the secret key stays **Secret**, and
+     `OWNER_EMAIL` is the one signed-in account that opens the owner sheets. See
+     [Owner access](#owner-access). `OWNER_KEY` is no longer read and can be deleted from the
+     project.
 3. **Deployments → Redeploy** after adding or changing a variable: Vercel does not inject new values
    into a deployment that already exists.
 4. The daily **FIA papers** workflow commits `data/fia-reports.json`, and that push is what triggers
