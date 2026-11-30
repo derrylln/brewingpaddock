@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPredictRecord } from "@/lib/predict-record";
+import { isOwner } from "@/lib/owner";
 import { LIMITS, guard, withGuardHeaders } from "@/lib/rate-limit";
 
 /**
@@ -13,12 +14,19 @@ export async function GET(request: Request) {
 
   try {
     const record = await getPredictRecord();
+    // Hit rates stay public; the round-by-round rows are for pass holders.
+    if (!(await isOwner())) {
+      return withGuardHeaders(
+        // One URL, two payloads: a cached copy would cross the wall.
+        NextResponse.json(
+          { ...record, rows: [] },
+          { headers: { "Cache-Control": "private, no-store" } },
+        ),
+        gate,
+      );
+    }
     return withGuardHeaders(
-      NextResponse.json(record, {
-        headers: {
-          "Cache-Control": "public, max-age=600, s-maxage=1800, stale-while-revalidate=86400",
-        },
-      }),
+      NextResponse.json(record, { headers: { "Cache-Control": "private, no-store" } }),
       gate,
     );
   } catch (error) {

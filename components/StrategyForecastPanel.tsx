@@ -70,7 +70,8 @@ export default function StrategyForecastPanel({ locked = false }: { locked?: boo
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/strategy/forecast")
+    // The same URL answers differently for a pass holder: never reuse a cached copy.
+    fetch("/api/strategy/forecast", { cache: "no-store" })
       .then((res) => {
         if (!res.ok) throw new Error("The forecast is unavailable.");
         return res.json() as Promise<StrategyForecast>;

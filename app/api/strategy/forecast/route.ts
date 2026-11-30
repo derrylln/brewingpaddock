@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getNextForecast } from "@/lib/forecast";
+import { isOwner } from "@/lib/owner";
 import { LIMITS, guard, withGuardHeaders } from "@/lib/rate-limit";
 
 /**
@@ -15,12 +16,28 @@ export async function GET(request: Request) {
 
   try {
     const forecast = await getNextForecast();
+    // The leading plan is the free sample; the rest of the sheet is the pass.
+    if (!(await isOwner())) {
+      return withGuardHeaders(
+        NextResponse.json(
+          {
+            ...forecast,
+            plans: forecast.plans.slice(0, 1),
+            // The call names the leading plan and its closest rival: keep the
+            // sentence the public head shows, drop the rest.
+            call: `${forecast.call.split(".")[0]}.`,
+          },
+          {
+            // One URL, two payloads: keep every cache out of the decision.
+            headers: { "Cache-Control": "private, no-store" },
+          },
+        ),
+        gate,
+      );
+    }
+    // A pass holder's copy is their own: never let an edge cache hand it on.
     return withGuardHeaders(
-      NextResponse.json(forecast, {
-        headers: {
-          "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=3600",
-        },
-      }),
+      NextResponse.json(forecast, { headers: { "Cache-Control": "private, no-store" } }),
       gate,
     );
   } catch (error) {

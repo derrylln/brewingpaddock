@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getForecastRecord } from "@/lib/forecast-record";
+import { isOwner } from "@/lib/owner";
 import { LIMITS, guard, withGuardHeaders } from "@/lib/rate-limit";
 
 /**
@@ -15,12 +16,20 @@ export async function GET(request: Request) {
 
   try {
     const record = await getForecastRecord();
+    // The totals are the pitch; the race-by-race rows are the pass.
+    if (!(await isOwner())) {
+      return withGuardHeaders(
+        // One URL, two payloads: never let a shared or browser cache keep one
+        // and hand it to the other. The builder is memoised server-side anyway.
+        NextResponse.json(
+          { ...record, rows: [] },
+          { headers: { "Cache-Control": "private, no-store" } },
+        ),
+        gate,
+      );
+    }
     return withGuardHeaders(
-      NextResponse.json(record, {
-        headers: {
-          "Cache-Control": "public, max-age=600, s-maxage=1800, stale-while-revalidate=86400",
-        },
-      }),
+      NextResponse.json(record, { headers: { "Cache-Control": "private, no-store" } }),
       gate,
     );
   } catch (error) {

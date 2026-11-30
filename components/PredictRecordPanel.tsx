@@ -34,7 +34,8 @@ export default function PredictRecordPanel({ locked = false }: { locked?: boolea
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/predict/record")
+    // The same URL answers differently for a pass holder: never reuse a cached copy.
+    fetch("/api/predict/record", { cache: "no-store" })
       .then((res) => {
         if (!res.ok) throw new Error("The record is unavailable.");
         return res.json() as Promise<PredictRecord>;
@@ -59,7 +60,8 @@ export default function PredictRecordPanel({ locked = false }: { locked?: boolea
     );
   }
 
-  if (record.rows.length === 0 && !record.locked) return null;
+  // `scored` counts the rounds, whether or not this visitor is sent the rows.
+  if (record.scored === 0 && !record.locked) return null;
 
   return (
     <section className="record">
@@ -68,7 +70,7 @@ export default function PredictRecordPanel({ locked = false }: { locked?: boolea
           <p className="mono kicker-red">Track record</p>
           <h2 className="record-title">Does the model know the order?</h2>
           <p className="mono record-sub">
-            {record.season} · last {record.rows.length} completed rounds · {record.saved} saved,{" "}
+            {record.season} · last {record.scored} completed rounds · {record.saved} saved,{" "}
             {record.replayed} replay
           </p>
         </div>
@@ -114,7 +116,7 @@ export default function PredictRecordPanel({ locked = false }: { locked?: boolea
           <h3>Race by race</h3>
           <span className="mono">saved board or replay, vs the classification</span>
         </div>
-        {record.rows.length === 0 ? (
+        {record.scored === 0 ? (
           <p className="record-note">
             No completed round has a classification yet. The first saved ranking above is scored
             when its race finishes.

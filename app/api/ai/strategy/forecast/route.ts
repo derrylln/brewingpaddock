@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { forecastRead } from "@/lib/ai-reads";
 import { getNextForecast } from "@/lib/forecast";
+import { isOwner } from "@/lib/owner";
 import { LIMITS, guard, withGuardHeaders } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,14 @@ export async function POST(request: Request) {
   if (!gate.ok) return gate.response;
   const hourly = await guard(request, "ai-hour", LIMITS.aiHourly.limit, LIMITS.aiHourly.windowMs);
   if (!hourly.ok) return hourly.response;
+
+  // The desk's read sits inside the blurred plan sheet, so it follows the pass.
+  if (!(await isOwner())) {
+    return NextResponse.json(
+      { error: "The desk's read is part of the paddock pass." },
+      { status: 401, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
 
   try {
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;

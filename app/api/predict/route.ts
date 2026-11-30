@@ -4,6 +4,7 @@ import type { AiRead } from "@/lib/ai";
 import { papersNotes, type PapersNotes } from "@/lib/papers-notes";
 import { buildPrediction, weekendQualiReady, type Prediction } from "@/lib/predict";
 import { savePrediction } from "@/lib/pre-race-log";
+import { isOwner } from "@/lib/owner";
 import { LIMITS, guard, withGuardHeaders } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,14 @@ export async function GET(request: Request) {
   if (!gate.ok) return gate.response;
   const hourly = await guard(request, "ai-hour", LIMITS.aiHourly.limit, LIMITS.aiHourly.windowMs);
   if (!hourly.ok) return hourly.response;
+
+  // The board is what the pass sells, and building one costs a model call.
+  if (!(await isOwner())) {
+    return NextResponse.json(
+      { error: "The forecast is part of the paddock pass." },
+      { status: 401, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
 
   if (cached && Date.now() - cached.at < TTL_MS) {
     // A board built before Saturday cannot survive the session it waits for.

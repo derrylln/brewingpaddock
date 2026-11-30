@@ -35,7 +35,8 @@ export default function ForecastRecordPanel({ locked = false }: { locked?: boole
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/strategy/record")
+    // The same URL answers differently for a pass holder: never reuse a cached copy.
+    fetch("/api/strategy/record", { cache: "no-store" })
       .then((res) => {
         if (!res.ok) throw new Error("The record is unavailable.");
         return res.json() as Promise<ForecastRecord>;
@@ -60,7 +61,8 @@ export default function ForecastRecordPanel({ locked = false }: { locked?: boole
     );
   }
 
-  if (record.rows.length === 0 && !record.locked) return null;
+  // `scored` counts the rounds, whether or not this visitor is sent the rows.
+  if (record.scored === 0 && !record.locked) return null;
 
   return (
     <section className="record">
@@ -69,7 +71,7 @@ export default function ForecastRecordPanel({ locked = false }: { locked?: boole
           <p className="mono kicker-red">Track record</p>
           <h2 className="record-title">Did the call hold up?</h2>
           <p className="mono record-sub">
-            {record.season} · last {record.rows.length} completed rounds · {record.saved} saved,{" "}
+            {record.season} · last {record.scored} completed rounds · {record.saved} saved,{" "}
             {record.replayed} replay
           </p>
         </div>
@@ -129,7 +131,7 @@ export default function ForecastRecordPanel({ locked = false }: { locked?: boole
           <h3>Race by race</h3>
           <span className="mono">frozen call, or replay, vs the pit log</span>
         </div>
-        {record.rows.length === 0 ? (
+        {record.scored === 0 ? (
           <p className="record-note">
             No completed round has a pit log yet. The first saved call above is scored when its
             race finishes.
