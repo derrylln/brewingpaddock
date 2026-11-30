@@ -98,8 +98,25 @@ export type DriverOption = {
   laps: LapOption[];
 };
 
+/**
+ * OpenF1 allows a handful of requests a second, and one page render asks for
+ * several (a race classification, its grid, its pit log, a whole weekend). A
+ * burst of them is exactly what earns a 429, so calls are spaced from a single
+ * clock instead of leaving together.
+ */
+let nextSlot = 0;
+const MIN_GAP_MS = 350;
+
+async function pace(): Promise<void> {
+  const now = Date.now();
+  const at = Math.max(now, nextSlot);
+  nextSlot = at + MIN_GAP_MS;
+  if (at > now) await new Promise((resolve) => setTimeout(resolve, at - now));
+}
+
 async function of1<T>(path: string, timeout = 9000, attempts = 1): Promise<T | null> {
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    await pace();
     try {
       const res = await fetch(`${BASE}${path}`, {
         headers: { Accept: "application/json", "User-Agent": UA },
@@ -691,7 +708,7 @@ export async function getRaceResultsFromOpenF1(
   directory: DriverDirectory,
 ): Promise<RaceResult[] | null> {
   try {
-    return await cached(`openf1:race-result:v2:${race.date}`, TTL.table, async () => {
+    return await cached(`openf1:race-result:v3:${race.date}`, TTL.table, async () => {
       const day = Date.parse(`${race.date}T00:00:00Z`);
       if (!Number.isFinite(day)) return null;
       const session = await sessionNear("Race", day, 3 * 86_400_000);
@@ -705,7 +722,10 @@ export async function getRaceResultsFromOpenF1(
         16000,
         3,
       );
-      if (!rows || rows.length === 0) return null;
+      // A null read is a throttled upstream, not an unclassified race: throwing
+      // keeps the blank out of the cache so the next request can fill it.
+      if (!rows) throw new Error("OpenF1 session result unavailable");
+      if (rows.length === 0) return null;
       const drivers =
         (await sessionDrivers(session.session_key)) ??
         (await of1<OpenF1Driver[]>(`/drivers?meeting_key=${session.meeting_key}`, 14000, 3));
@@ -796,7 +816,7 @@ export async function getPitStopsFromOpenF1(
   directory: DriverDirectory,
 ): Promise<PitStop[] | null> {
   try {
-    return await cached(`openf1:pits:${race.date}`, TTL.table, async () => {
+    return await cached(`openf1:pits:v2:${race.date}`, TTL.table, async () => {
       const day = Date.parse(`${race.date}T00:00:00Z`);
       if (!Number.isFinite(day)) return null;
       const session = await sessionNear("Race", day, 3 * 86_400_000);
@@ -807,10 +827,11 @@ export async function getPitStopsFromOpenF1(
         16000,
         3,
       );
+      if (!rows) throw new Error("OpenF1 pit log unavailable");
+      if (rows.length === 0) return null;
       const drivers =
         (await sessionDrivers(session.session_key)) ??
         (await of1<OpenF1Driver[]>(`/drivers?meeting_key=${session.meeting_key}`, 14000, 3));
-      if (!rows || rows.length === 0) return null;
       if (!drivers) throw new Error("OpenF1 driver list unavailable");
 
       const byNumber = new Map(drivers.map((driver) => [driver.driver_number, driver]));
