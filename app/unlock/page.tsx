@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
-import { ownerKey } from "@/lib/owner";
+import OwnerSignIn from "@/components/OwnerSignIn";
+import { clerkConfigured } from "@/lib/clerk";
+import { isOwner, ownerKey } from "@/lib/owner";
 
 export const metadata: Metadata = {
   title: "Owner access",
   robots: { index: false, follow: false },
 };
+
+/** The page reads the session and the pass, so it renders per request. */
+export const dynamic = "force-dynamic";
 
 const ERRORS: Record<string, string> = {
   key: "That key was not accepted.",
@@ -19,7 +24,9 @@ export default async function UnlockPage({
 }) {
   const { error, next } = await searchParams;
   const target = next && next.startsWith("/") && !next.startsWith("//") ? next : "/predict";
-  const configured = ownerKey().length > 0;
+  const keyConfigured = ownerKey().length > 0;
+  const clerk = clerkConfigured();
+  const owner = await isOwner();
 
   return (
     <div className="page">
@@ -32,16 +39,18 @@ export default async function UnlockPage({
             <em>access.</em>
           </h1>
           <p className="page-deck">
-            The strategist&apos;s full plan sheet and the race forecast sit behind the pass. An owner
-            key unlocks this browser for a year; nothing else changes, and the key never leaves the
-            server.
+            The strategist&apos;s full plan sheet and the race forecast sit behind the pass. Sign in
+            with the owner account, or type the owner key; either opens the sheets in this browser
+            and nothing else on the site changes.
           </p>
         </header>
+
+        {clerk ? <OwnerSignIn owner={owner} /> : null}
 
         <form className="panel unlock-form" action="/api/unlock" method="post">
           <input type="hidden" name="next" value={target} />
           <label className="mono field-label" htmlFor="owner-key">
-            Owner key
+            {clerk ? "Or the owner key" : "Owner key"}
           </label>
           <div className="unlock-row">
             <input
@@ -51,7 +60,7 @@ export default async function UnlockPage({
               type="password"
               autoComplete="current-password"
               required
-              autoFocus
+              autoFocus={!clerk}
             />
             <button className="btn btn-primary" type="submit">
               Unlock
@@ -60,17 +69,24 @@ export default async function UnlockPage({
           {error ? (
             <p className="mono ai-error">{ERRORS[error] ?? "The unlock link is not valid."}</p>
           ) : null}
-          {configured ? null : (
+          {keyConfigured ? null : (
             <p className="data-note mono">
-              No owner key is configured on this deployment, so the pass cannot be issued yet.
+              No owner key is configured on this deployment, so the key form cannot issue a pass.
             </p>
           )}
         </form>
 
+        {clerk || keyConfigured ? null : (
+          <p className="data-note mono">
+            This deployment has no pass configured at all: set the Clerk keys and{" "}
+            <span className="mono">OWNER_EMAIL</span>, or an <span className="mono">OWNER_KEY</span>.
+          </p>
+        )}
+
         <p className="data-note mono">
           Unlocked already and want to check the public view?{" "}
           <a className="text-link" href="/api/unlock">
-            Sign this browser out ↗
+            Clear the key pass ↗
           </a>
         </p>
       </div>

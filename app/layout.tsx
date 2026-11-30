@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 import Grain from "@/components/Grain";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
+import { clerkConfigured } from "@/lib/clerk";
 
 export const metadata: Metadata = {
   title: {
@@ -15,6 +17,15 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const shell = (
+    <>
+      <Grain />
+      <SiteHeader />
+      <main>{children}</main>
+      <SiteFooter />
+    </>
+  );
+
   return (
     <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
@@ -35,10 +46,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <Grain />
-        <SiteHeader />
-        <main>{children}</main>
-        <SiteFooter />
+        {/* The provider needs Clerk's keys; without them the pages render as they always have. */}
+        {clerkConfigured() ? <ClerkProvider>{shell}</ClerkProvider> : shell}
       </body>
     </html>
   );
