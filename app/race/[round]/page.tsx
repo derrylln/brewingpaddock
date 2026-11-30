@@ -380,9 +380,10 @@ export default async function RacePage({ params }: Props) {
 
                 {aiRead ? (
                   <div className="debrief-ai">
-                    <p className="mono kicker-red">
-                      AI read {aiRead.model ? `· ${aiRead.model}` : null}
-                    </p>
+                    <div>
+                      <p className="mono kicker-red">AI read</p>
+                      {aiRead.model ? <p className="mono ai-model">{aiRead.model}</p> : null}
+                    </div>
                     <AiReadText className="debrief-deck" text={aiRead.text} />
                   </div>
                 ) : null}
