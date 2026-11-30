@@ -3348,6 +3348,21 @@ select.input {
   max-width: 70ch;
 }
 
+/* From tablet up the label goes back to the left and the read takes everything
+   else: one row, edge to edge, with no empty half left beside it. */
+@media (min-width: 721px) {
+  .debrief-ai {
+    flex-direction: row;
+    gap: 28px;
+    align-items: flex-start;
+  }
+
+  .debrief-ai .debrief-deck {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+}
+
 .debrief-ai .ai-read {
   display: grid;
   gap: 12px;
