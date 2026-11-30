@@ -30,6 +30,7 @@ function LockGlyph() {
  */
 export default function PaywallGate({
   active = true,
+  compact = false,
   title,
   copy,
   children,
@@ -37,6 +38,8 @@ export default function PaywallGate({
 }: {
   /** When false the children are rendered untouched, for pass holders. */
   active?: boolean;
+  /** A smaller card, for a lock that sits inside a panel rather than a page. */
+  compact?: boolean;
   title: string;
   copy: string;
   children: ReactNode;
@@ -45,7 +48,7 @@ export default function PaywallGate({
   if (!active) return <>{children}</>;
 
   return (
-    <section className="paywall" aria-label="Pass holders only">
+    <section className={compact ? "paywall is-compact" : "paywall"} aria-label="Pass holders only">
       <div className="paywall-card">
         <span className="paywall-lock" aria-hidden="true">
           <LockGlyph />
@@ -56,7 +59,7 @@ export default function PaywallGate({
           <p>{copy}</p>
         </div>
         <div className="paywall-actions">
-          <span className="btn btn-primary paywall-soon">Passes open soon</span>
+          {compact ? null : <span className="btn btn-primary paywall-soon">Passes open soon</span>}
           <a className="mono text-link" href="/unlock">
             Already have a key? Unlock ↗
           </a>

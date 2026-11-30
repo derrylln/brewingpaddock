@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PaywallGate from "@/components/PaywallGate";
+import RecordPreview from "@/components/RecordPreview";
 import type { ForecastRecord } from "@/lib/forecast-record";
 
 function day(date: string): string {
@@ -27,7 +29,7 @@ function stopsLabel(count: number): string {
  * older rounds are the model replayed, and the table marks which is which so the
  * record never quietly becomes a backtest.
  */
-export default function ForecastRecordPanel() {
+export default function ForecastRecordPanel({ locked = false }: { locked?: boolean }) {
   const [record, setRecord] = useState<ForecastRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -132,6 +134,15 @@ export default function ForecastRecordPanel() {
             No completed round has a pit log yet. The first saved call above is scored when its
             race finishes.
           </p>
+        ) : locked ? (
+          <PaywallGate
+            compact
+            title="The race-by-race verdicts"
+            copy="What each round called, what the field actually did and the window error. The scored totals above stay public; the detail is on the pass."
+            height={320}
+          >
+            <RecordPreview />
+          </PaywallGate>
         ) : (
           <div className="record-table">
             <div className="record-row record-row-head mono">

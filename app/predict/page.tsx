@@ -40,13 +40,17 @@ export default async function PredictPage() {
             <PredictRecordPanel />
           </>
         ) : (
-          <PaywallGate
-            title="The whole grid, behind the pass"
-            copy="Podium and win probabilities, the factor breakdown, the backtest and every frozen call of the season. Open the pass to run the forecast."
-            height={620}
-          >
-            <PredictPreview />
-          </PaywallGate>
+          <>
+            <PaywallGate
+              title="The whole grid, behind the pass"
+              copy="Podium and win probabilities, the factor breakdown, the backtest and every frozen call of the season. Open the pass to run the forecast."
+              height={620}
+            >
+              <PredictPreview />
+            </PaywallGate>
+            {/* The record's headline numbers stay public: the hit rate is the pitch. */}
+            <PredictRecordPanel locked />
+          </>
         )}
       </div>
     </div>

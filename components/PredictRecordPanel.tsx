@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PaywallGate from "@/components/PaywallGate";
+import RecordPreview from "@/components/RecordPreview";
 import type { PredictRecord } from "@/lib/predict-record";
 
 function day(date: string): string {
@@ -26,7 +28,7 @@ function pct(value: number | null): string {
  * The predictor's record. Frozen rankings are history; older rounds are the
  * model replayed on the state of the time, and each row is labelled with which.
  */
-export default function PredictRecordPanel() {
+export default function PredictRecordPanel({ locked = false }: { locked?: boolean }) {
   const [record, setRecord] = useState<PredictRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -117,6 +119,15 @@ export default function PredictRecordPanel() {
             No completed round has a classification yet. The first saved ranking above is scored
             when its race finishes.
           </p>
+        ) : locked ? (
+          <PaywallGate
+            compact
+            title="The round-by-round scores"
+            copy="The model's top three, the actual podium and the verdict for every round. The hit rates above stay public; the detail is on the pass."
+            height={320}
+          >
+            <RecordPreview columns={["Race", "Model's top three", "Actual podium", "Verdict"]} />
+          </PaywallGate>
         ) : (
           <div className="record-table">
             <div className="record-row record-row-head mono">

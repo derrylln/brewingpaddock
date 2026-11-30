@@ -35,7 +35,7 @@ export default async function StrategyPage() {
         </header>
         <PapersNote />
         <StrategyForecastPanel locked={!owner} />
-        <ForecastRecordPanel />
+        <ForecastRecordPanel locked={!owner} />
       </div>
     </div>
   );
