@@ -6,8 +6,17 @@ import AiReadText from "@/components/AiReadText";
 import { debriefRead } from "@/lib/ai-reads";
 import { buildDebrief } from "@/lib/debrief";
 import { fmtGap, raceDay } from "@/lib/format";
-import { getRaceData, getSeasonOverview } from "@/lib/f1";
-import { getWeekendSessions } from "@/lib/openf1";
+import {
+  getRaceData,
+  getSeasonOverview,
+  type QualifyingResult,
+  type RaceResult,
+} from "@/lib/f1";
+import {
+  getWeekendSessions,
+  type WeekendSession,
+  type WeekendSessionRow,
+} from "@/lib/openf1";
 import { teamColour, teamName } from "@/lib/teams";
 
 export const revalidate = 300;
@@ -33,6 +42,105 @@ function lapSeconds(value: string | undefined): number | null {
   return Number.isFinite(Number(value)) ? Number(value) : null;
 }
 
+function codeOf(row: RaceResult | QualifyingResult): string {
+  return row.Driver.code ?? row.Driver.familyName.slice(0, 3).toUpperCase();
+}
+
+/**
+ * Qualifying as the weekend strip shows it, from the official classification.
+ * OpenF1 is the primary source for the strip, but its session results are
+ * throttled often enough that Saturday should not disappear from the page.
+ */
+function qualiWeekendRows(quali: QualifyingResult[]): WeekendSessionRow[] {
+  const times = quali.map((row) => lapSeconds(row.Q3 ?? row.Q2 ?? row.Q1));
+  const best = Math.min(...times.filter((value): value is number => value !== null));
+  return quali.flatMap<WeekendSessionRow>((row) => {
+    const time = row.Q3 ?? row.Q2 ?? row.Q1;
+    const lap = lapSeconds(time);
+    const constructorId = row.Constructor.constructorId;
+    return [
+      {
+        position: Number(row.position),
+        code: codeOf(row),
+        name: `${row.Driver.givenName} ${row.Driver.familyName}`,
+        team: teamName(constructorId, row.Constructor.name),
+        colour: teamColour(constructorId),
+        lap: time ?? null,
+        gap: lap !== null && Number.isFinite(best) ? Math.max(0, lap - best) : null,
+        laps: null,
+      },
+    ];
+  });
+}
+
+/** The race as the weekend strip shows it, from the official classification. */
+function raceWeekendRows(results: RaceResult[]): WeekendSessionRow[] {
+  return results.map((row) => {
+    const constructorId = row.Constructor.constructorId;
+    return {
+      position: Number(row.position),
+      code: codeOf(row),
+      name: `${row.Driver.givenName} ${row.Driver.familyName}`,
+      team: teamName(constructorId, row.Constructor.name),
+      colour: teamColour(constructorId),
+      lap: row.Time?.time ?? null,
+      gap: null,
+      laps: Number(row.laps) || null,
+    };
+  });
+}
+
+/**
+ * Every session of the weekend: OpenF1's classification where it has one, and
+ * the official order for qualifying and the race where it does not. Practice
+ * exists only on OpenF1 — Jolpica has no practice endpoint — so a throttled
+ * practice session is left out rather than replaced with the race order.
+ */
+function weekendSessions(
+  openf1: WeekendSession[] | null,
+  quali: QualifyingResult[],
+  results: RaceResult[],
+  race: { date: string; Qualifying?: { date: string; time?: string } },
+): WeekendSession[] {
+  const withFallback = (session: WeekendSession): WeekendSession => {
+    if (session.rows.length > 0) return session;
+    if (session.kind === "qualifying" && quali.length > 0) {
+      return { ...session, rows: qualiWeekendRows(quali) };
+    }
+    if (session.kind === "race" && results.length > 0) {
+      return { ...session, rows: raceWeekendRows(results) };
+    }
+    return session;
+  };
+
+  if (openf1 && openf1.length > 0) return openf1.map(withFallback);
+
+  const sessions: WeekendSession[] = [];
+  if (quali.length > 0) {
+    sessions.push({
+      key: -1,
+      name: "Qualifying",
+      kind: "qualifying",
+      startsAt: race.Qualifying
+        ? `${race.Qualifying.date}T${race.Qualifying.time ?? "00:00:00"}`
+        : race.date,
+      status: "complete",
+      rows: qualiWeekendRows(quali),
+    });
+  }
+  if (results.length > 0) {
+    sessions.push({
+      key: -2,
+      name: "Race",
+      kind: "race",
+      startsAt: race.date,
+      status: "complete",
+      rows: raceWeekendRows(results),
+    });
+  }
+  return sessions;
+}
+
 export default async function RacePage({ params }: Props) {
   const { round } = await params;
   const overview = await getSeasonOverview();
@@ -41,10 +149,11 @@ export default async function RacePage({ params }: Props) {
 
   const { results, quali, stops, sources } = await getRaceData(overview.season, race.round);
   const weekend = await getWeekendSessions({ date: race.date }).catch(() => null);
-  // The race itself is the classification below; this strip is the run-up to it.
-  // With no session carrying times there is no progress to show, so the panel stays
-  // away rather than filling with empty columns.
-  const sessions = (weekend ?? []).filter((session) => session.kind !== "race");
+  // Every session of the weekend, including qualifying and the race, so the strip
+  // shows what happened rather than one pace order repeated across the cards.
+  // With no session carrying times there is no progress to show, so the panel
+  // stays away rather than filling with empty columns.
+  const sessions = weekendSessions(weekend, quali, results, race);
   const hasWeekendTimes = sessions.some((session) => session.rows.length > 0);
 
   const snapshotDay = new Date(overview.snapshotAt).toLocaleDateString("en-GB", {
@@ -138,7 +247,7 @@ export default async function RacePage({ params }: Props) {
           <section className="panel weekend-panel">
             <div className="panel-head">
               <h3>The weekend</h3>
-              <span className="mono">OpenF1 session classifications · UTC</span>
+              <span className="mono">OpenF1 + Jolpica classifications · UTC</span>
             </div>
             <div className="weekend-grid">
               {sessions.map((session) => {
@@ -185,8 +294,8 @@ export default async function RacePage({ params }: Props) {
             </div>
             <p className="panel-note">
               Practice order is each driver&apos;s fastest lap of that session, not a classification:
-              fuel loads and run plans differ, so read it as pace, not a result. Qualifying and sprint
-              sessions carry their real order.
+              fuel loads and run plans differ, so read it as pace, not a result. Qualifying, sprint and
+              race sessions carry their real order.
             </p>
           </section>
         ) : null}

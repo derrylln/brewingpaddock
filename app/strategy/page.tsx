@@ -3,6 +3,9 @@ import ForecastRecordPanel from "@/components/ForecastRecordPanel";
 import PapersNote from "@/components/PapersNote";
 import StrategyForecastPanel from "@/components/StrategyForecastPanel";
 
+/** The papers strip names the upcoming race, so the shell refreshes with the calendar. */
+export const revalidate = 300;
+
 export const metadata: Metadata = {
   title: "Race strategist",
   description:

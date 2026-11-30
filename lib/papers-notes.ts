@@ -1,6 +1,6 @@
 import { aiText } from "@/lib/ai";
 import { cached } from "@/lib/cache";
-import { eventDocuments, type FiaDocument } from "@/lib/fia-reports";
+import { REPORTS, eventDocuments, type FiaDocument } from "@/lib/fia-reports";
 import type { Prediction, PredictionRow } from "@/lib/predict";
 
 /**
@@ -96,7 +96,26 @@ function fromPapers(row: PredictionRow, documents: FiaDocument[]): PapersNote {
   };
 }
 
+/** `Abu Dhabi Grand Prix` and `Abu Dhabi` name the same event. */
+function eventKey(name: string): string {
+  return name.toLowerCase().replace(/\s+grand prix$/, "").trim();
+}
+
+/**
+ * The saved papers belong to one event. After that weekend is over they must not
+ * follow the board to the next race — a Qatar power-unit tally is not an FYI for
+ * Abu Dhabi, and a note pinned to the wrong grid is worse than none.
+ */
+function reportsAreFor(prediction: Prediction): boolean {
+  const event = REPORTS.event;
+  if (!event) return false;
+  if (event.round === prediction.race.round) return true;
+  return eventKey(event.raceName) !== "" && eventKey(event.raceName) === eventKey(prediction.race.name);
+}
+
 export async function papersNotes(prediction: Prediction): Promise<PapersNotes> {
+  if (!reportsAreFor(prediction)) return { items: [], model: null };
+
   const documents = eventDocuments()
     .filter((doc) => RELEVANT.has(doc.impact) && doc.significance !== "low")
     .slice(0, 20);
@@ -108,7 +127,10 @@ export async function papersNotes(prediction: Prediction): Promise<PapersNotes> 
   if (matched.length === 0) return { items: [], model: null };
 
   const round = prediction.race.round;
-  return cached<PapersNotes>(`papers:notes:v1:${round}`, 15 * 60_000, async () => {
+  return cached<PapersNotes>(
+    `papers:notes:v2:${round}:${REPORTS.generatedAt}`,
+    15 * 60_000,
+    async () => {
     const fallback = matched.map(({ row, docs }) => fromPapers(row, docs));
     const data = {
       race: prediction.race.name,

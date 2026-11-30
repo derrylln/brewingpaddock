@@ -126,7 +126,7 @@ function replayCall(season: number, race: Race): Promise<PredictedCall | null> {
 }
 
 export function getForecastRecord(): Promise<ForecastRecord> {
-  return cached("forecast:record:v3", 30 * 60_000, async () => {
+  return cached("forecast:record:v4", 30 * 60_000, async () => {
     const season = await resolveSeason();
     const [schedule, log] = await Promise.all([getSchedule(season), readForecastLog(season)]);
 

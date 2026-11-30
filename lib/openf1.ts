@@ -1,5 +1,5 @@
 import { cached } from "@/lib/cache";
-import type { ConstructorStanding, DriverStanding, RaceResult } from "@/lib/f1";
+import type { ConstructorStanding, DriverStanding, PitStop, RaceResult } from "@/lib/f1";
 import {
   CACHED_TELEMETRY,
   downsample,
@@ -115,6 +115,23 @@ async function of1<T>(path: string, timeout = 9000, attempts = 1): Promise<T | n
     if (attempt < attempts) await new Promise((resolve) => setTimeout(resolve, 450 * attempt));
   }
   return null;
+}
+
+/**
+ * OpenF1 reports one value per qualifying stage (`[Q1, Q2, Q3]`) for that session
+ * and a plain number for every other one. The fastest — the last stage the driver
+ * set — is the number the board shows; reading the array straight into a lap
+ * formatter produced `NaN:NaN.NaN` for every qualifying row.
+ */
+function lastNumber(value: number | number[] | null | undefined): number | null {
+  if (Array.isArray(value)) {
+    for (let index = value.length - 1; index >= 0; index -= 1) {
+      const entry = value[index];
+      if (typeof entry === "number" && Number.isFinite(entry)) return entry;
+    }
+    return null;
+  }
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 /** Valid green-flag laps only: no out-laps, in-laps, red flags or safety-car crawls. */
@@ -416,10 +433,13 @@ export async function getWeekendSessions(race: { date: string }): Promise<Weeken
         of1<Array<OpenF1SessionResultRow & { session_key: number }>>(
           `/session_result?${keys}`,
           20000,
-          2,
+          3,
         ),
-        of1<OpenF1Driver[]>(`/drivers?${keys}`, 14000, 2),
+        of1<OpenF1Driver[]>(`/drivers?${keys}`, 14000, 3),
       ]);
+      // Both calls failing is an upstream outage, not an empty weekend. Throwing
+      // keeps `cached` from storing the blank result for its whole half hour.
+      if (!results && !drivers) throw new Error("OpenF1 weekend sessions unavailable");
 
       const byNumber = new Map<number, OpenF1Driver>();
       for (const driver of drivers ?? []) {
@@ -431,6 +451,7 @@ export async function getWeekendSessions(race: { date: string }): Promise<Weeken
         if (typeof row.position !== "number") continue;
         const driver = byNumber.get(row.driver_number);
         if (!driver) continue;
+        const duration = lastNumber(row.duration);
         const list = rowsBySession.get(row.session_key) ?? [];
         list.push({
           position: row.position,
@@ -438,8 +459,8 @@ export async function getWeekendSessions(race: { date: string }): Promise<Weeken
           name: driver.full_name,
           team: driver.team_name,
           colour: `#${driver.team_colour || "888888"}`,
-          lap: row.duration !== null ? raceTime(row.duration) : null,
-          gap: row.duration === null ? null : row.gap_to_leader ?? null,
+          lap: duration !== null ? raceTime(duration) : null,
+          gap: duration === null ? null : lastNumber(row.gap_to_leader),
           laps: row.number_of_laps,
         });
         rowsBySession.set(row.session_key, list);
@@ -541,8 +562,9 @@ type OpenF1SessionResultRow = {
   dnf: boolean;
   dns: boolean;
   dsq: boolean;
-  duration: number | null;
-  gap_to_leader: number | null;
+  /** A number, or one per qualifying stage (Q1, Q2, Q3). */
+  duration: number | number[] | null;
+  gap_to_leader: number | number[] | null;
 };
 
 type OpenF1ChampionshipDriverRow = {
@@ -675,16 +697,22 @@ export async function getRaceResultsFromOpenF1(
       const session = await sessionNear("Race", day, 3 * 86_400_000);
       if (!session) return null;
 
-      const [rows, drivers, grid] = await Promise.all([
-        of1<OpenF1SessionResultRow[]>(
-          `/session_result?session_key=${session.session_key}`,
-          14000,
-          2,
-        ),
-        sessionDrivers(session.session_key),
-        gridFor(session),
-      ]);
-      if (!rows || rows.length === 0 || !drivers) return null;
+      // Sequential, not parallel: three requests in one tick is exactly the burst
+      // OpenF1 throttles, and a throttled driver list used to leave the race page
+      // with no classification at all.
+      const rows = await of1<OpenF1SessionResultRow[]>(
+        `/session_result?session_key=${session.session_key}`,
+        16000,
+        3,
+      );
+      if (!rows || rows.length === 0) return null;
+      const drivers =
+        (await sessionDrivers(session.session_key)) ??
+        (await of1<OpenF1Driver[]>(`/drivers?meeting_key=${session.meeting_key}`, 14000, 3));
+      // A failure here is an outage, not a race without names: throw so the blank
+      // is not cached, and the caller falls back to another source for this view.
+      if (!drivers) throw new Error("OpenF1 driver list unavailable");
+      const grid = await gridFor(session);
 
       const byNumber = new Map(drivers.map((driver) => [driver.driver_number, driver]));
       const teams = teamLookup(drivers, directory);
@@ -695,11 +723,12 @@ export async function getRaceResultsFromOpenF1(
         .flatMap<RaceResult>((row) => {
           const openf1Driver = byNumber.get(row.driver_number);
           if (!openf1Driver) return [];
-          const gap = row.gap_to_leader;
+          const gap = lastNumber(row.gap_to_leader);
+          const duration = lastNumber(row.duration);
           const time =
-            row.position === 1 && row.duration
-              ? raceTime(row.duration)
-              : gap && gap > 0
+            row.position === 1 && duration !== null
+              ? raceTime(duration)
+              : gap !== null && gap > 0
                 ? `+${gap.toFixed(3)}`
                 : undefined;
           return [
@@ -728,6 +757,73 @@ export async function getRaceResultsFromOpenF1(
         });
 
       return results.length > 0 ? results : null;
+    });
+  } catch {
+    return null;
+  }
+}
+
+type OpenF1PitRow = {
+  date: string;
+  driver_number: number;
+  lap_number: number;
+  pit_duration: number | null;
+  stop_duration: number | null;
+  lane_duration: number | null;
+};
+
+/**
+ * A race's pit log from OpenF1, shaped like Ergast's.
+ *
+ * The strategist's track record is scored against the pit log, and Jolpica — the
+ * primary source — throttles this deployment's shared egress often enough that
+ * the newest race came back without one and was dropped from the panel entirely.
+ * OpenF1's `/pit` carries the same stops for a session, so the record can still
+ * score a race it cannot read from Jolpica.
+ */
+export async function getPitStopsFromOpenF1(
+  race: { date: string },
+  directory: DriverDirectory,
+): Promise<PitStop[] | null> {
+  try {
+    return await cached(`openf1:pits:${race.date}`, TTL.table, async () => {
+      const day = Date.parse(`${race.date}T00:00:00Z`);
+      if (!Number.isFinite(day)) return null;
+      const session = await sessionNear("Race", day, 3 * 86_400_000);
+      if (!session) return null;
+
+      const rows = await of1<OpenF1PitRow[]>(
+        `/pit?session_key=${session.session_key}`,
+        16000,
+        3,
+      );
+      const drivers =
+        (await sessionDrivers(session.session_key)) ??
+        (await of1<OpenF1Driver[]>(`/drivers?meeting_key=${session.meeting_key}`, 14000, 3));
+      if (!rows || rows.length === 0) return null;
+      if (!drivers) throw new Error("OpenF1 driver list unavailable");
+
+      const byNumber = new Map(drivers.map((driver) => [driver.driver_number, driver]));
+      const counts = new Map<number, number>();
+      const stops: PitStop[] = [];
+      for (const row of [...rows].sort((a, b) => (a.lap_number ?? 0) - (b.lap_number ?? 0))) {
+        const driver = byNumber.get(row.driver_number);
+        if (!driver) continue;
+        const stop = (counts.get(row.driver_number) ?? 0) + 1;
+        counts.set(row.driver_number, stop);
+        // Stationary time is what the record's stop call is about; the lane figure
+        // is the fallback when a car's stop time was not published.
+        const seconds = row.stop_duration ?? row.pit_duration ?? row.lane_duration;
+        const known = directory.get(driver.name_acronym.toUpperCase());
+        stops.push({
+          driverId: known?.driverId ?? slug(driver.name_acronym || String(row.driver_number)),
+          duration: seconds === null || seconds === undefined ? "0" : seconds.toFixed(3),
+          lap: String(row.lap_number),
+          stop: String(stop),
+          time: row.date,
+        });
+      }
+      return stops.length > 0 ? stops : null;
     });
   } catch {
     return null;

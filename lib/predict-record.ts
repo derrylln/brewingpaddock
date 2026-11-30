@@ -3,6 +3,7 @@ import { cached } from "@/lib/cache";
 import {
   SNAPSHOT,
   getQualifying,
+  getRaceResults,
   getSchedule,
   getSeasonResults,
   raceFinished,
@@ -95,7 +96,7 @@ function classified(results: RaceResult[]): RaceResult[] {
 }
 
 export function getPredictRecord(): Promise<PredictRecord> {
-  return cached("predict:record:v3", 30 * 60_000, async () => {
+  return cached("predict:record:v4", 30 * 60_000, async () => {
     const season = await resolveSeason();
     const [schedule, log] = await Promise.all([getSchedule(season), readPredictLog(season)]);
 
@@ -107,6 +108,18 @@ export function getPredictRecord(): Promise<PredictRecord> {
     if (!completed.every((race) => (byRound.get(Number(race.round))?.results.length ?? 0) > 0)) {
       for (const entry of await getSeasonResults(season)) byRound.set(entry.round, entry);
     }
+    // A completed round with no result row is a throttled source, not a race that
+    // did not happen: ask for that round on its own (Jolpica direct, then OpenF1)
+    // rather than leaving the newest call out of the record.
+    for (const race of completed) {
+      const round = Number(race.round);
+      if ((byRound.get(round)?.results.length ?? 0) > 0) continue;
+      const live = await getRaceResults(season, round).catch(() => []);
+      if (live.length > 0) {
+        byRound.set(round, { round, raceName: race.raceName, results: live });
+      }
+    }
+
     const ordered = [...byRound.values()].sort((a, b) => a.round - b.round);
 
     const locked =

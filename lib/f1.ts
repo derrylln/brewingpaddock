@@ -2,6 +2,7 @@ import { cache } from "react";
 import snapshotJson from "@/data/snapshot.json";
 import {
   getOpenF1SeasonTable,
+  getPitStopsFromOpenF1,
   getRaceResultsFromOpenF1,
   type DriverDirectory,
 } from "@/lib/openf1";
@@ -415,6 +416,15 @@ const resolvePitStops = cache(
     );
     const live = data?.MRData.RaceTable?.Races?.[0]?.PitStops ?? [];
     if (live.length > 0) return { rows: live, source: "live" };
+
+    // Same second source as results: the strategist's record cannot score a race
+    // without a pit log, and Jolpica throttling used to drop the newest round.
+    const race = (await getSchedule(season)).find((entry) => entry.round === String(round));
+    if (race) {
+      const second = await getPitStopsFromOpenF1({ date: race.date }, openF1Directory());
+      if (second && second.length > 0) return { rows: second, source: "openf1" };
+    }
+
     return bundled(
       season === SNAPSHOT.season ? (SNAPSHOT.races[String(round)]?.pits ?? []) : [],
     );
@@ -458,31 +468,29 @@ export const getSeasonResults = cache(async (season: number): Promise<SeasonResu
   const path = (offset: number) => `${season}/results.json?limit=100&offset=${offset}`;
   const first = await requestJson<Envelope<ResultsEnvelope>>(path(0), 600);
 
-  if (!first) {
-    return season === SNAPSHOT.season ? SNAPSHOT.seasonResults : [];
-  }
-
-  const total = Number(first.MRData.total ?? 0);
-  const extraPages = Math.max(0, Math.ceil(total / 100) - 1);
-  // Offsets are known once the total is in, so the remaining pages go out together
-  // instead of one after another. The request gate still caps concurrency.
-  const rest = await Promise.all(
-    Array.from({ length: extraPages }, (_, index) =>
-      requestJson<Envelope<ResultsEnvelope>>(path((index + 1) * 100), 600),
-    ),
-  );
-
   const byRound = new Map<number, { round: number; raceName: string; results: RaceResult[] }>();
-  for (const page of [first, ...rest]) {
-    for (const race of page?.MRData.RaceTable?.Races ?? []) {
-      const round = Number(race.round);
-      const entry = byRound.get(round) ?? { round, raceName: race.raceName, results: [] };
-      for (const result of race.Results ?? []) {
-        if (!entry.results.some((row) => row.Driver.driverId === result.Driver.driverId)) {
-          entry.results.push(result);
+  if (first) {
+    const total = Number(first.MRData.total ?? 0);
+    const extraPages = Math.max(0, Math.ceil(total / 100) - 1);
+    // Offsets are known once the total is in, so the remaining pages go out together
+    // instead of one after another. The request gate still caps concurrency.
+    const rest = await Promise.all(
+      Array.from({ length: extraPages }, (_, index) =>
+        requestJson<Envelope<ResultsEnvelope>>(path((index + 1) * 100), 600),
+      ),
+    );
+
+    for (const page of [first, ...rest]) {
+      for (const race of page?.MRData.RaceTable?.Races ?? []) {
+        const round = Number(race.round);
+        const entry = byRound.get(round) ?? { round, raceName: race.raceName, results: [] };
+        for (const result of race.Results ?? []) {
+          if (!entry.results.some((row) => row.Driver.driverId === result.Driver.driverId)) {
+            entry.results.push(result);
+          }
         }
+        byRound.set(round, entry);
       }
-      byRound.set(round, entry);
     }
   }
 
@@ -493,8 +501,31 @@ export const getSeasonResults = cache(async (season: number): Promise<SeasonResu
     }))
     .sort((a, b) => a.round - b.round);
 
-  if (merged.length > 0) return merged;
-  return season === SNAPSHOT.season ? SNAPSHOT.seasonResults : [];
+  const base = merged.length > 0
+    ? merged
+    : season === SNAPSHOT.season
+      ? SNAPSHOT.seasonResults
+      : [];
+
+  // Jolpica throttles the shared egress often enough that the newest completed
+  // round can be absent from what it does return (and from the bundled snapshot).
+  // OpenF1 classifies that race, so the season the model and the records walk is
+  // completed from the second source instead of quietly ending a round early.
+  const schedule = await getSchedule(season).catch(() => [] as Race[]);
+  const known = new Set(base.map((entry) => entry.round));
+  const missing = schedule
+    .filter((race) => raceFinished(race) && !known.has(Number(race.round)))
+    .slice(-3);
+  if (missing.length === 0) return base;
+
+  const filled = [...base];
+  for (const race of missing) {
+    const second = await getRaceResultsFromOpenF1({ date: race.date }, openF1Directory());
+    if (second && second.length > 0) {
+      filled.push({ round: Number(race.round), raceName: race.raceName, results: second });
+    }
+  }
+  return filled.sort((a, b) => a.round - b.round);
 });
 
 export type SeasonSources = {

@@ -226,8 +226,12 @@ function stdev(values: number[]): number {
 export async function weekendQualiReady(prediction: Prediction): Promise<boolean> {
   if (prediction.weekend.quali === "this-weekend") return false;
   if (!prediction.race.round) return false;
+  // Jolpica is the primary source, but its 429s are common enough that the board
+  // would otherwise never notice Saturday's grid on OpenF1.
   const quali = await getQualifying(prediction.season, prediction.race.round);
-  return quali.length > 0;
+  if (quali.length > 0) return true;
+  const grid = await getWeekendQualifying({ date: prediction.race.date }).catch(() => null);
+  return (grid?.length ?? 0) > 0;
 }
 
 /** Build a score in 0..1 for every driver, then simulate the race 4,000 times. */
@@ -258,14 +262,21 @@ export async function buildPrediction(): Promise<Prediction> {
 
   // This weekend's qualifying beats last round's once it has run; the previous
   // round stays the fallback for a board loaded before Saturday.
-  const previousQuali =
-    overview.lastRace && race && overview.lastRace.round !== race.round
-      ? await getQualifying(season, overview.lastRace.round)
-      : [];
+  const previousRace =
+    overview.lastRace && race && overview.lastRace.round !== race.round ? overview.lastRace : null;
+  const previousQuali = previousRace ? await getQualifying(season, previousRace.round) : [];
+  // Jolpica throttling used to leave the board with no grid at all, so it modelled
+  // a 22-car race on rolling averages. OpenF1 has the last round's session grid.
+  const previousGrid =
+    previousRace && previousQuali.length === 0
+      ? await getWeekendQualifying({ date: previousRace.date }).catch(() => null)
+      : null;
+  const previousGridScores = previousGrid ? gridSessionScores(previousGrid, idByCode) : null;
+  const previousScoresAvailable = (previousGridScores?.size ?? 0) > 0;
   const qualiFromThisWeekend = targetQuali.length > 0 || (openf1Scores?.size ?? 0) > 0;
   const qualiSource: Prediction["weekend"]["quali"] = qualiFromThisWeekend
     ? "this-weekend"
-    : previousQuali.length > 0
+    : previousQuali.length > 0 || previousScoresAvailable
       ? "previous-round"
       : "none";
 
@@ -318,7 +329,9 @@ export async function buildPrediction(): Promise<Prediction> {
         ? openf1Scores
         : practiceUsed
           ? practiceScores!
-          : qualifyingSessionScores(previousQuali);
+          : previousScoresAvailable
+            ? previousGridScores!
+            : qualifyingSessionScores(previousQuali);
 
   const form = new Map<string, { positions: number[]; points: number[]; grids: number[]; dnf: number }>();
   for (const round of seasonResults.slice().sort((a, b) => a.round - b.round)) {
