@@ -1,35 +1,19 @@
 {
-  "generatedAt": "2026-11-29T15:43:37.088Z",
+  "generatedAt": "2026-12-01T09:23:44.663Z",
   "event": {
-    "name": "Qatar Grand Prix",
-    "round": 22,
-    "raceName": "Qatar Grand Prix",
-    "circuitId": "losail",
-    "date": "2026-11-29"
+    "name": "Abu Dhabi Grand Prix",
+    "round": 23,
+    "raceName": "Abu Dhabi Grand Prix",
+    "circuitId": "yas_marina",
+    "date": "2026-12-06"
   },
-  "sourceUrl": "https://www.fia.com/documents/decision-documents/event/Qatar%20Grand%20Prix",
+  "sourceUrl": "https://www.fia.com/documents/decision-documents/event/Abu%20Dhabi%20Grand%20Prix",
   "latestPublishedAt": "2026-11-29T16:00:00+01:00",
   "model": "gemini-3.5-flash-lite",
-  "read": "George Russell starts on pole for Mercedes at the Qatar Grand Prix after a qualifying session impacted by track limit deletions and grid penalties. Rafael Camara received a three-place grid drop for impeding, while Nico Hulkenberg picked up a pit lane speeding fine for Audi. The final starting grid is locked in following standard post-qualifying scrutineering and parc fermé part replacements.",
-  "readSource": "ai",
-  "readCoveredAt": "2026-11-29T16:00:00+01:00",
-  "teams": [
-    {
-      "team": "TGR Haas F1 Team",
-      "flag": "penalty",
-      "note": "Rafael Camara received a three-place grid penalty for impeding Gabriel Bortoleto."
-    },
-    {
-      "team": "Audi Revolut F1 Team",
-      "flag": "penalty",
-      "note": "Nico Hulkenberg fined for exceeding the pit lane speed limit."
-    },
-    {
-      "team": "Atlassian Williams F1 Team",
-      "flag": "info",
-      "note": "Alexander Albon and Carlos Sainz had qualifying lap times deleted for track limits."
-    }
-  ],
+  "read": null,
+  "readSource": null,
+  "readCoveredAt": null,
+  "teams": [],
   "documents": [
     {
       "id": "2026_qatar_grand_prix_-_final_starting_grid",
