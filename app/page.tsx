@@ -234,7 +234,7 @@ export default async function HomePage() {
 
       <section className="section" id="tools">
         <div className="shell">
-          <SectionHead index="03" title="The pit wall" kicker="Four tools, no paywall">
+          <SectionHead index="03" title="The pit wall" kicker="Two free · two on the pass">
             <span className="mono section-note">Modelled on live season data</span>
           </SectionHead>
           <ModulesGrid latestRound={lastRace ? Number(lastRace.round) : undefined} />

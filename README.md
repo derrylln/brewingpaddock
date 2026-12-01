@@ -406,6 +406,15 @@ An unset or unreadable value falls back to the default rather than showing `$0`.
 This is the price as displayed: nothing in the app takes a payment, and there is
 no checkout behind the paywall yet.
 
+`/pricing` is the sales page. It lists what the pass opens and what stays free,
+quotes both prices, and shows the two models' track records as proof: the same
+aggregate figures and latest completed round that the record panels score, taken
+from `getForecastRecord()` and `getPredictRecord()` on the server (one round, not
+the season — the full tables stay behind the pass). It is linked from the
+header's **Pass** item, the paywall cards on `/strategy` and `/predict`, and
+`/unlock`. It renders per request, and if a data source is down it still renders
+without the proof.
+
 ## Deploying to Vercel
 
 Vercel builds and serves the Next.js app directly: no adapter, no Worker bundle, no `wrangler`.

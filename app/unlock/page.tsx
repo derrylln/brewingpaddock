@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import OwnerSignIn from "@/components/OwnerSignIn";
 import { clerkConfigured } from "@/lib/clerk";
 import { isOwner } from "@/lib/owner";
@@ -44,7 +45,10 @@ export default async function UnlockPage() {
             <span className="mono pass-price-currency">IDR</span>
           </p>
           <p className="data-note mono">
-            One pass, two currencies. Passes are not on sale yet — this page signs the owner in.
+            One pass, two currencies. Passes are not on sale yet — this page signs the owner in.{" "}
+            <Link className="text-link" href="/pricing">
+              What the pass includes ↗
+            </Link>
           </p>
         </div>
 

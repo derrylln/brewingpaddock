@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 function LockGlyph() {
@@ -64,7 +65,11 @@ export default function PaywallGate({
               <span className="mono paywall-price-alt">or {price.idr} IDR</span>
             </span>
           ) : null}
-          {compact ? null : <span className="btn btn-primary paywall-soon">Passes open soon</span>}
+          {compact ? null : (
+            <Link className="btn btn-primary" href="/pricing">
+              See the pass
+            </Link>
+          )}
           <a className="mono text-link" href="/unlock">
             Owner? Sign in ↗
           </a>
