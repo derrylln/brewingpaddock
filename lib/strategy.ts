@@ -335,6 +335,9 @@ export type StrategyInput = {
   gapAhead: number;
   gapBehind: number;
   safetyCar: boolean;
+  /** Which kind of deployment, which sets how cheap a stop is. Defaults to a
+   *  full safety car when a flag is on track but no kind was given. */
+  safetyCarKind?: "vsc" | "sc";
   /** A safety car expected inside these laps, rather than one on track right now.
    *  The forecast prices the stop cheaply only if it falls in the window. */
   safetyCarWindow?: { from: number; to: number };
@@ -361,6 +364,48 @@ export const DIRTY_AIR: Record<CircuitProfile["overtaking"], number> = {
   medium: 0.3,
   hard: 0.55,
 };
+
+/**
+ * How much of a green-flag pit loss is still paid when the stop is cheap.
+ *
+ * A virtual safety car slows the whole field, so the pit lane is relatively
+ * cheaper but not free; a full safety car bunches the pack and costs less
+ * again. Both are applied only to a stop that falls inside the window.
+ */
+export const STOP_DISCOUNT: Record<"green" | "vsc" | "sc", number> = {
+  green: 1,
+  vsc: 0.62,
+  sc: 0.45,
+};
+
+/**
+ * Fuel burn, priced per lap of the race distance still to run.
+ *
+ * A car starts with roughly three seconds of fuel weight on board and burns it
+ * off over the distance, so the same tyre is quicker on lap 50 than on lap 5.
+ * Without this the model made early stops look better than they are, because it
+ * ignored the free lap time every car gets late in the race. Two seconds of the
+ * three is treated as the modelled penalty, the rest as baseline.
+ */
+const FUEL_PENALTY_TOTAL = 3.0;
+
+function fuelPenalty(lap: number, totalLaps: number): number {
+  return (FUEL_PENALTY_TOTAL * Math.max(0, totalLaps - lap + 1)) / Math.max(1, totalLaps);
+}
+
+/**
+ * Formula 1's dry-race rule: a car that makes a stop must run at least two
+ * different dry compounds. A one-stop plan that pits onto the tyre it started
+ * on is illegal, however quick it looks on paper.
+ */
+export function legalDryPlan(start: Compound, stops: Array<{ compound: Compound }>): boolean {
+  const isDry = (compound: Compound) =>
+    compound === "soft" || compound === "medium" || compound === "hard";
+  if (stops.length === 0) return true;
+  if (!isDry(start) || stops.some((stop) => !isDry(stop.compound))) return true;
+  const used = new Set<Compound>([start, ...stops.map((stop) => stop.compound)]);
+  return used.size >= 2;
+}
 
 /** The neutral car's stops: evenly spaced, as many as the tyre life forces. */
 function neutralStops(circuit: CircuitProfile, totalLaps: number): number[] {
@@ -391,6 +436,7 @@ function neutralTimeline(circuit: CircuitProfile, input: StrategyInput): number[
       age = 0;
     }
     cumulative += lapTime(circuit, compound, age, input.trackTemp, input.rain);
+    cumulative += fuelPenalty(lap, input.totalLaps);
     age += 1;
     timeline.push(cumulative);
   }
@@ -410,17 +456,23 @@ function simulate(input: StrategyInput, circuit: CircuitProfile, plan: Plan): St
   const perLap: number[] = [];
   const pitLaps = new Map(plan.stops.map((stop) => [stop.lap, stop.compound]));
   const window = input.safetyCarWindow;
+  const kind = input.safetyCarKind ?? "sc";
   // A forecasted safety car is only cheap while it is actually out; a flag on
   // track right now still covers the next few laps from the current one.
   const cheapStop = (lap: number) =>
     window
       ? lap >= window.from && lap <= window.to
       : input.safetyCar && lap <= input.lap + 3;
+  // The neutral car's race, priced once: the plan is compared with it lap by lap
+  // both for track position and for the traffic a stop drops it into.
+  const rival = neutralTimeline(circuit, input);
 
   for (let lap = input.lap; lap <= input.totalLaps; lap += 1) {
     if (pitLaps.has(lap) && lap > 1) {
       stints.push({ compound, fromLap: stintStart, toLap: lap - 1 });
-      const loss = cheapStop(lap) ? circuit.pitLoss * 0.42 : circuit.pitLoss;
+      const loss = cheapStop(lap)
+        ? circuit.pitLoss * STOP_DISCOUNT[kind]
+        : circuit.pitLoss;
       total += loss;
       stopsDone += 1;
       compound = pitLaps.get(lap) as Compound;
@@ -429,16 +481,37 @@ function simulate(input: StrategyInput, circuit: CircuitProfile, plan: Plan): St
       if (cheapStop(lap)) {
         notes.push(
           window
-            ? `Stop on lap ${lap} falls inside the safety-car window: pit loss drops to roughly 40% of a green-flag stop.`
-            : "Safety car on track: pit loss drops to roughly 40% of a green-flag stop.",
+            ? `Stop on lap ${lap} falls inside the ${
+                kind === "vsc" ? "virtual safety car" : "safety car"
+              } window: pit loss drops to roughly ${Math.round(
+                STOP_DISCOUNT[kind] * 100,
+              )}% of a green-flag stop.`
+            : `${kind === "vsc" ? "Virtual safety car" : "Safety car"} on track: pit loss drops to roughly ${Math.round(
+                STOP_DISCOUNT[kind] * 100,
+              )}% of a green-flag stop.`,
         );
       }
       if (input.gapBehind < 2.2 && lap === input.lap) {
         notes.push("Rejoining in traffic — you will lose around 1.2s behind the car you just covered.");
         total += 1.2;
       }
+      // Pit-exit traffic: a stop drops the car back into whatever is passing at
+      // that moment. If it rejoins within a couple of seconds of the neutral
+      // car, it is in a train, and the laps it spends behind that car are the
+      // price of the stop — higher the harder passing is at this circuit.
+      const rejoinGap = total - (rival[lap - input.lap] ?? total);
+      if (rejoinGap > 0.4 && rejoinGap < 3.2) {
+        const trainCost = DIRTY_AIR[circuit.overtaking] * 3;
+        total += trainCost;
+        notes.push(
+          `Pit exit on lap ${lap} rejoins ${rejoinGap.toFixed(1)}s behind the neutral car: about ${trainCost.toFixed(
+            1,
+          )}s lost in the train, because passing is ${circuit.overtaking} here.`,
+        );
+      }
     }
     total += lapTime(circuit, compound, age, input.trackTemp, input.rain);
+    total += fuelPenalty(lap, input.totalLaps);
     age += 1;
     perLap.push(total);
   }
@@ -447,7 +520,6 @@ function simulate(input: StrategyInput, circuit: CircuitProfile, plan: Plan): St
   // Two-car undercut: pay for the laps spent in the dirty air of the neutral
   // car. A plan that stops early gets clean air; a plan that waits inherits the
   // traffic it rejoins into, which is the cost a one-car model cannot see.
-  const rival = neutralTimeline(circuit, input);
   let behindLaps = 0;
   for (let index = 0; index < perLap.length; index += 1) {
     if (perLap[index] > rival[index] + 0.5) behindLaps += 1;

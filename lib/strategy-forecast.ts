@@ -1,6 +1,8 @@
 import {
   CIRCUITS,
   DIRTY_AIR,
+  STOP_DISCOUNT,
+  legalDryPlan,
   pricePlanOn,
   tyreLife,
   type CircuitKey,
@@ -177,6 +179,8 @@ export function circuitForRace(race: {
 
 type Scenario = {
   safetyCar: boolean;
+  /** A virtual safety car is cheaper than green but dearer than a full one. */
+  safetyCarKind?: "vsc" | "sc";
   window?: { from: number; to: number };
   trackTemp: number;
   weight: number;
@@ -248,6 +252,12 @@ function scenariosFor(profile: CircuitProfile, key: CircuitKey | null): Scenario
 
   const thirdQuarter = { from: Math.round(laps * 0.5), to: Math.round(laps * 0.72) };
   const finalQuarter = { from: Math.round(laps * 0.72), to: laps };
+  // An early deployment is the one that rewrites a race: it turns a planned
+  // one-stop into a cheap extra stop, which is how teams abandoned the lap-24
+  // plan at Lusail to pit on lap 11. It is less likely than a late one, but it
+  // is priced rather than assumed away.
+  const earlyWindow = { from: Math.round(laps * 0.2), to: Math.round(laps * 0.4) };
+  const lateVscWindow = { from: Math.round(laps * 0.6), to: Math.round(laps * 0.82) };
   const lateShare = 0.72;
 
   return [
@@ -271,16 +281,34 @@ function scenariosFor(profile: CircuitProfile, key: CircuitKey | null): Scenario
     },
     {
       safetyCar: true,
+      safetyCarKind: "vsc",
+      window: earlyWindow,
+      trackTemp: 28,
+      weight: scProb * 0.24,
+      note: "early virtual safety car",
+    },
+    {
+      safetyCar: true,
+      safetyCarKind: "vsc",
+      window: lateVscWindow,
+      trackTemp: 32,
+      weight: scProb * 0.14,
+      note: "late virtual safety car",
+    },
+    {
+      safetyCar: true,
+      safetyCarKind: "sc",
       window: thirdQuarter,
       trackTemp: 30,
-      weight: scProb * (1 - lateShare),
+      weight: scProb * 0.28,
       note: "safety car in the third quarter",
     },
     {
       safetyCar: true,
+      safetyCarKind: "sc",
       window: finalQuarter,
       trackTemp: 34,
-      weight: scProb * lateShare,
+      weight: scProb * 0.34,
       note: "safety car in the final quarter",
     },
   ];
@@ -400,6 +428,10 @@ export function forecastRace(race: ForecastRace): StrategyForecast {
 
       let best: Sample | null = null;
       for (const stops of plans) {
+        // F1's dry-race rule: a car that stops must run two different dry
+        // compounds. A one-stop onto the tyre it started on wins on paper and
+        // would be illegal on Sunday, so it is not priced at all.
+        if (!legalDryPlan(start.compound, stops)) continue;
         const option = pricePlanOn(
           profile,
           {
@@ -411,6 +443,7 @@ export function forecastRace(race: ForecastRace): StrategyForecast {
             gapAhead: 1.5,
             gapBehind: 1.5,
             safetyCar: scenario.safetyCar,
+            safetyCarKind: scenario.safetyCarKind,
             safetyCarWindow: scenario.window,
             trackTemp: scenario.trackTemp,
             rain: "dry",
@@ -471,7 +504,6 @@ export function forecastRace(race: ForecastRace): StrategyForecast {
   const scProb = scenarios
     .filter((scenario) => scenario.safetyCar)
     .reduce((sum, scenario) => sum + scenario.weight, 0);
-  const lateShare = 0.72;
   const call = favourite
     ? `${favourite.label} leads the forecast at ${Math.round(favourite.probability * 100)}% across ${
         scenarios.length * STARTS.length
@@ -515,11 +547,15 @@ export function forecastRace(race: ForecastRace): StrategyForecast {
           : "enough for the distance in two stints, so one- and two-stop plans only."
       }`,
       `Track position is priced: every plan runs against a neutral car that stops where the tyre life says it should, and laps spent behind it cost ${DIRTY_AIR[profile.overtaking].toFixed(2)}s each, so the model sees the undercut instead of only the clean-air optimum.`,
-      `Safety car priced at ${Math.round(scProb * 100)}% for ${profile.name} — ${Math.round(
-        scProb * (1 - lateShare) * 100,
-      )}% in the third quarter and ${Math.round(
-        scProb * lateShare * 100,
-      )}% in the final quarter, never lap one — and a stop inside that window costs roughly 40% of a green-flag pit loss.`,
+      `Safety car priced at ${Math.round(scProb * 100)}% for ${profile.name}, never lap one: an early window (laps ${Math.round(
+        totalLaps * 0.2,
+      )}–${Math.round(totalLaps * 0.4)}) for the cheap stop that rewrites a race, plus late windows. A virtual safety car keeps ${Math.round(
+        STOP_DISCOUNT.vsc * 100,
+      )}% of the green-flag pit loss and a full safety car ${Math.round(
+        STOP_DISCOUNT.sc * 100,
+      )}%, so a stop inside the window is only taken when it is genuinely cheap.`,
+      "Fuel burn is priced: a full tank costs about 3.0s and is burned off over the race distance, so late laps are cheaper for everyone and an early stop buys fewer of those cheap laps than a later one.",
+      "Every plan obeys the dry-race compound rule: a car that stops must run at least two different dry tyres, so a one-stop onto the tyre it started on is never priced.",
       "Dry running only, so this is the baseline plan rather than a wet-race call. Percentages are the share of scenarios that pick a plan shape (one, two or three stops), not a bookmaker's price.",
     ],
     call,

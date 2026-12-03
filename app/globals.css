@@ -1953,6 +1953,15 @@ select.input {
   color: var(--faint);
 }
 
+/* The last completed round, shown in full to visitors without the pass. */
+.demo-panel {
+  margin-bottom: 22px;
+}
+
+.demo-panel .record-legend {
+  margin: 10px 0 0;
+}
+
 @media (max-width: 900px) {
   .pricing-hero,
   .pricing-free,
