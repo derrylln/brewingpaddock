@@ -3,6 +3,7 @@ import type { StrategyForecast } from "@/lib/strategy-forecast";
 import {
   alwaysTwo,
   bestLambda,
+  calibrate,
   blend,
   brierScore,
   evaluate,
@@ -82,6 +83,30 @@ describe("blend", () => {
       const total = Object.values(blend(model, prior, lambda)).reduce((a, b) => a + b, 0);
       expect(total).toBeCloseTo(1, 6);
     }
+  });
+});
+
+describe("calibrate", () => {
+  it("flattens an overconfident distribution but keeps its order", () => {
+    const sharp = normalise({ 2: 0.97, 1: 0.03 });
+    const soft = calibrate(sharp, 2.6);
+    expect(soft[2]).toBeLessThan(sharp[2]);
+    expect(soft[2]).toBeGreaterThan(soft[1]);
+    expect(Object.values(soft).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6);
+  });
+
+  it("leaves outcomes the model never priced at zero", () => {
+    const certain = normalise({ 2: 1 });
+    const soft = calibrate(certain, 2.6);
+    expect(soft[0]).toBe(0);
+    expect(soft[3]).toBe(0);
+    expect(soft[2]).toBe(1);
+  });
+
+  it("is a no-op at temperature 1", () => {
+    const even = { 0: 0.1, 1: 0.2, 2: 0.6, 3: 0.1 };
+    const out = calibrate(even, 1);
+    ([0, 1, 2, 3] as const).forEach((k) => expect(out[k]).toBeCloseTo(even[k], 9));
   });
 });
 

@@ -111,6 +111,41 @@ export function brierScore(distribution: StopDistribution, actual: number): numb
   }, 0);
 }
 
+/**
+ * How much the model's stated probabilities have to be flattened to be honest.
+ *
+ * Fitted on the 41 completed rounds of 2024 and 2025: the model's plan
+ * probabilities are far too sharp, and raising each to 1/T with T = 4.3 was the
+ * best fit by log loss (1.441 raw to 1.214 nats). On 2026, which took no part in
+ * the fit, that turned 1.937 nats per race into 1.463, against 3.684 for always
+ * predicting two stops. Refit it when enough of a season has completed, and
+ * never on the races being scored.
+ */
+export const STOP_TEMPERATURE = 4.3;
+
+/**
+ * The calibrated distribution: each outcome's probability raised to 1/T, then
+ * renormalised.
+ *
+ * Only outcomes the model actually priced take part. A smoothing floor cannot
+ * be used here — flattening a 0.5% floor by 1/2.6 turns it into a percentage
+ * point or two of "this outcome is possible", which is a claim the model never
+ * made. Outcomes it gave zero stay zero, and log loss clips them when scored.
+ */
+export function calibrate(
+  distribution: StopDistribution,
+  temperature = STOP_TEMPERATURE,
+): StopDistribution {
+  const support = OUTCOMES.filter((k) => (distribution[k] ?? 0) > 0);
+  if (support.length === 0) return { 0: 0.25, 1: 0.25, 2: 0.25, 3: 0.25 } as StopDistribution;
+  if (!(temperature > 0) || temperature === 1) return normalise(distribution);
+  return normalise(
+    Object.fromEntries(
+      OUTCOMES.map((k) => [k, (distribution[k] ?? 0) > 0 ? Math.pow(distribution[k], 1 / temperature) : 0]),
+    ) as StopDistribution,
+  );
+}
+
 export type ScoredRound = {
   label: string;
   actual: number;

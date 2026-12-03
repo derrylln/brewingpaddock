@@ -3,11 +3,14 @@ import ForecastRecordPanel from "@/components/ForecastRecordPanel";
 import PapersNote from "@/components/PapersNote";
 import PaywallGate from "@/components/PaywallGate";
 import StrategyForecastPanel from "@/components/StrategyForecastPanel";
+import StopCountOdds from "@/components/StopCountOdds";
 import StrategyLastRound from "@/components/StrategyLastRound";
 import StrategyPreview from "@/components/StrategyPreview";
+import { getNextForecast } from "@/lib/forecast";
 import { getForecastRecord } from "@/lib/forecast-record";
 import { isOwner } from "@/lib/owner";
 import { passPrice } from "@/lib/pricing";
+import { calibrate, modelStopDistribution } from "@/lib/stop-counts";
 
 /** The pass decides what is in the HTML, so this shell renders per request. */
 export const dynamic = "force-dynamic";
@@ -26,6 +29,12 @@ export default async function StrategyPage() {
   const lastRound = owner
     ? null
     : (await getForecastRecord().catch(() => null))?.rows[0] ?? null;
+  // The race shape is a summary, not the plan sheet: it stays public for a
+  // visitor and pass holder alike. Cached with the next-race forecast.
+  const nextForecast = await getNextForecast().catch(() => null);
+  const shapeOdds = nextForecast
+    ? calibrate(modelStopDistribution(nextForecast))
+    : null;
 
   return (
     <div className="page">
@@ -45,6 +54,12 @@ export default async function StrategyPage() {
           </p>
         </header>
         <PapersNote />
+        {shapeOdds && nextForecast ? (
+          <StopCountOdds
+            distribution={shapeOdds}
+            raceLabel={`R${nextForecast.race.round} · ${nextForecast.race.circuitName}`}
+          />
+        ) : null}
         {owner ? (
           <StrategyForecastPanel />
         ) : (

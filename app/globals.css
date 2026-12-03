@@ -1958,6 +1958,62 @@ select.input {
   margin-bottom: 22px;
 }
 
+/* Calibrated stop-count odds, a summary above the gated sheet. */
+.odds-panel {
+  margin-bottom: 22px;
+}
+
+.odds-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 6px 0 12px;
+}
+
+.odds-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.odds-label {
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.odds-value {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--cream);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.odds-bar {
+  height: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.odds-bar span {
+  display: block;
+  height: 100%;
+  background: var(--red);
+}
+
+@media (max-width: 560px) {
+  .odds-grid {
+    gap: 12px;
+  }
+
+  .odds-value {
+    font-size: 22px;
+  }
+}
+
 .demo-panel .record-legend {
   margin: 10px 0 0;
 }
