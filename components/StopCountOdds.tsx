@@ -16,7 +16,23 @@ export default function StopCountOdds({
   raceLabel: string;
 }) {
   const outcomes = [1, 2, 3];
-  const peak = Math.max(...outcomes.map((stops) => distribution[stops] ?? 0), 0.01);
+  // The three shapes are renormalised over themselves and rounded with the
+  // largest remainder, so the row always reads 100%. Rounding each share on its
+  // own left 63/32/3 summing to 98, which reads as a missing category.
+  const shares = outcomes.map((stops) => distribution[stops] ?? 0);
+  const total = shares.reduce((sum, share) => sum + share, 0) || 1;
+  const exact = shares.map((share) => (share / total) * 100);
+  const shown = exact.map((value) => Math.floor(value));
+  let spare = 100 - shown.reduce((sum, value) => sum + value, 0);
+  const order = exact
+    .map((value, index) => ({ index, fraction: value - Math.floor(value) }))
+    .sort((a, b) => b.fraction - a.fraction);
+  for (const { index } of order) {
+    if (spare <= 0) break;
+    shown[index] += 1;
+    spare -= 1;
+  }
+  const peak = Math.max(...shown, 1);
 
   return (
     <section className="panel odds-panel" aria-label="Stop-count odds">
@@ -25,20 +41,17 @@ export default function StopCountOdds({
         <span className="mono">{raceLabel}</span>
       </div>
       <div className="odds-grid">
-        {outcomes.map((stops) => {
-          const share = distribution[stops] ?? 0;
-          return (
-            <div className="odds-item" key={stops}>
-              <span className="mono odds-label">
-                {stops} stop{stops === 1 ? "" : "s"}
-              </span>
-              <strong className="odds-value">{Math.round(share * 100)}%</strong>
-              <div className="odds-bar" aria-hidden="true">
-                <span style={{ width: `${Math.round((share / peak) * 100)}%` }} />
-              </div>
+        {outcomes.map((stops, index) => (
+          <div className="odds-item" key={stops}>
+            <span className="mono odds-label">
+              {stops} stop{stops === 1 ? "" : "s"}
+            </span>
+            <strong className="odds-value">{shown[index]}%</strong>
+            <div className="odds-bar" aria-hidden="true">
+              <span style={{ width: `${Math.round((shown[index] / peak) * 100)}%` }} />
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
       <p className="record-note">
         The model&apos;s plan probabilities, calibrated on 43 completed rounds of 2024–25 and
