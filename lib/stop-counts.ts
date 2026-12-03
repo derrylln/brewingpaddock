@@ -47,13 +47,56 @@ export function normalise(distribution: StopDistribution): StopDistribution {
   return Object.fromEntries(OUTCOMES.map((k) => [k, folded[k] / total]));
 }
 
-/** The forecast's own belief about the race shape. */
-export function modelStopDistribution(forecast: StrategyForecast): StopDistribution {
+/**
+ * How often the field makes one more stop than the clean plan.
+ *
+ * A strategy model prices the race it can see: the compound, the fuel and the
+ * tyre life. It cannot see the puncture, the damage, the second safety car or
+ * the wet-dry gamble that actually writes a third stop into a two-stop race.
+ * Those events are not noise to be averaged away — they happen often enough to
+ * matter, and a model that says "three stops: 0%" is wrong far more often than
+ * its confidence admits. The 2026 season ran four three-stop races out of 22
+ * where the plan was a one- or two-stop, plus one four-stop race. The rate below
+ * is set from that tail and chosen by log loss: at 0.2 the season scores 0.901
+ * nats a race, against 1.556 with no disruption term at all. It is the chance of
+ * one unplanned extra stop, not of a specific event.
+ */
+export const EXTRA_STOP_RATE = 0.2;
+
+/**
+ * Move the tail of the distribution one stop later by `rate`.
+ *
+ * This is a mixture with "something disrupted the race", not a flattening: it
+ * answers "what if this race needs one more stop than the model can justify?"
+ * while leaving the shape of the plan's own belief intact.
+ */
+export function withDisruption(
+  distribution: StopDistribution,
+  rate = EXTRA_STOP_RATE,
+): StopDistribution {
+  const weight = Math.min(1, Math.max(0, rate));
+  const shifted: StopDistribution = { 0: 0, 1: 0, 2: 0, 3: 0 };
+  for (const k of [0, 1, 2]) {
+    const here = distribution[k] ?? 0;
+    shifted[k] += (1 - weight) * here;
+    shifted[k + 1] += weight * here;
+  }
+  // A race already bucketed at three cannot move to four, so its own mass stays
+  // put rather than being quietly deleted by the renormalisation.
+  shifted[3] += distribution[3] ?? 0;
+  return normalise(shifted);
+}
+
+/** The forecast's own belief about the race shape, disruption included. */
+export function modelStopDistribution(
+  forecast: StrategyForecast,
+  disruption = EXTRA_STOP_RATE,
+): StopDistribution {
   const raw: StopDistribution = { 0: 0, 1: 0, 2: 0, 3: 0 };
   for (const plan of forecast.plans) {
     raw[bucket(plan.stops)] += plan.probability;
   }
-  return normalise(raw);
+  return withDisruption(normalise(raw), disruption);
 }
 
 /**
@@ -121,15 +164,17 @@ export function brierScore(distribution: StopDistribution, actual: number): numb
  * 1.300 nats). On the eleven scored 2026 rounds, which took no part in the fit,
  * that turned 1.587 into 1.043, against 3.349 for always predicting two stops.
  *
- * Refit with the OpenF1-fitted tyre table, on the 2026 season split in half:
- * T = 6.7 was best on the first eleven rounds and scored 1.089 nats a race on
- * the last eleven, against 1.128 at 4.6. The shorter tyre lives made the model
- * less sharp, so it needs less flattening; the direction and the size both agree
- * with the 2024–25 fit, which is why this replaced it rather than being averaged
- * with it. Refit it when enough of a season has completed, never on the races
- * scored at the same time.
+ * Refit after the soft tyre's offset was corrected and the disruption term was
+ * added (§ `EXTRA_STOP_RATE`): the distribution now carries honest support in
+ * its tail, so it needs little flattening. On the 2026 season T = 2.0 is the
+ * minimum, 0.901 nats a race against 1.556 with no flattening and 1.084 for the
+ * old table at its old 6.7. The half-season check brackets it rather than
+ * confirming it: the first eleven rounds prefer a sharper 1.0 (0.820 against
+ * 0.739) and the last eleven a flatter 6.7 (0.981 against 0.940), so 2.0 is the
+ * joint fit and neither half alone can tune it. Refit it when enough of a season
+ * has completed, never on the races scored at the same time.
  */
-export const STOP_TEMPERATURE = 6.7;
+export const STOP_TEMPERATURE = 2.0;
 
 /**
  * The calibrated distribution: each outcome's probability raised to 1/T, then

@@ -22,7 +22,7 @@
 import { readFileSync } from "node:fs";
 import { CIRCUITS, DRY, TYRE_MODEL } from "../lib/strategy";
 import { circuitForRace, forecastRace } from "../lib/strategy-forecast";
-import { calibrate, logLoss, modelStopDistribution } from "../lib/stop-counts";
+import { STOP_TEMPERATURE, calibrate, logLoss, modelStopDistribution } from "../lib/stop-counts";
 
 type SeasonRace = {
   circuit: keyof typeof CIRCUITS;
@@ -168,10 +168,10 @@ console.log("Baseline (table as it ships)");
 {
   restore();
   const r = replayScore();
-  const loss = seasonLossAt(4.6);
+  const loss = seasonLossAt(STOP_TEMPERATURE);
   console.log(
     `  replay  ${r.stopHits}/${r.rounds} stops, mean |first pit| ${r.meanPitError}` +
-      `  | season log loss ${loss.logLoss} (T 4.6), accuracy ${loss.accuracy}, brier ${loss.brier}`,
+      `  | season log loss ${loss.logLoss} (T ${STOP_TEMPERATURE}), accuracy ${loss.accuracy}, brier ${loss.brier}`,
   );
 }
 
@@ -189,7 +189,7 @@ if (process.argv.includes("--sweep")) {
       restore();
       apply(wear, life);
       const r = replayScore();
-      const loss = seasonLossAt(4.6);
+      const loss = seasonLossAt(STOP_TEMPERATURE);
       rows.push({ wear, life, ...r, logLoss: loss.logLoss });
       console.log(
         `  wear x${wear.toFixed(2)} life x${life.toFixed(1)}  replay ${r.stopHits}/${r.rounds}` +
@@ -204,20 +204,6 @@ if (process.argv.includes("--sweep")) {
       ? `\nBest passing the replay floor: wear x${best.wear}, life x${best.life} ` +
           `(replay ${best.stopHits}/${replay.length}, pit ${best.meanPitError}, log loss ${best.logLoss})`
       : "\nNo candidate keeps the replay floor.",
-  );
-}
-
-// The table the sweep chose: the fitted wear level, lives 20% shorter than the
-// first fit. It is the best candidate that keeps the pinned replay floor.
-restore();
-apply(1, 0.8);
-console.log(`\nTable used for the temperature fit: lives ${DRY.soft.life}/${DRY.medium.life}/${DRY.hard.life}`);
-{
-  const r = replayScore();
-  const loss = seasonLossAt(4.6);
-  console.log(
-    `  replay ${r.stopHits}/${r.rounds} stops, mean |first pit| ${r.meanPitError}` +
-      `  | season log loss ${loss.logLoss}`,
   );
 }
 
@@ -255,7 +241,7 @@ for (let temperature = 1; temperature <= 10.0001; temperature += 0.1) {
     chosen = { temperature: Math.round(temperature * 10) / 10, logLoss: loss };
   }
 }
-for (const temperature of [1, 2.6, 4, 4.6, 6]) {
+for (const temperature of [1, 1.5, 2, 3, 4.6, 6.7]) {
   console.log(
     `  T ${temperature.toFixed(1)}  early ${lossOver(early, temperature)}` +
       `  late ${lossOver(late, temperature)}`,
@@ -263,7 +249,7 @@ for (const temperature of [1, 2.6, 4, 4.6, 6]) {
 }
 console.log(
   `Best early: T ${chosen.temperature} (early ${chosen.logLoss}), ` +
-    `late ${lossOver(late, chosen.temperature)} against ${lossOver(late, 4.6)} at 4.6`,
+    `late ${lossOver(late, chosen.temperature)} against ${lossOver(late, STOP_TEMPERATURE)} at shipped ${STOP_TEMPERATURE}`,
 );
 console.log(`Season as a whole: best T ${bestTemperature().temperature}`);
 

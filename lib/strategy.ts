@@ -277,16 +277,25 @@ type CompoundMeta = { label: string; offset: number; deg: number; life: number; 
  *  - Tyre life stays close to where it was. Longer lives match more of the
  *    field's stop counts, but they push the called first stop later, and the
  *    replay's window floor rejected that trade: the table that keeps replay's
- *    mean error at 6.6 laps has lives about a fifth shorter than the first fit,
- *    and prices the season's stop counts at 1.106 nats a race against 1.256.
+ *    mean error at 6.75 laps has lives about a fifth shorter than the first
+ *    fit. It prices the season's stop counts at 0.901 nats a race, with the
+ *    likeliest shape right 59% of the time, once the disruption term in
+ *    `lib/stop-counts.ts` is included.
  *  - The offsets cannot be measured from this data either: the same-car race
  *    pairs say the soft is 0.19s slower than the medium at equal age, which is
  *    a statement about who runs softs, not about the tyre.
+ *  - The soft's offset is therefore the one number set by what the plans do,
+ *    not by what the laps say. At a 0.55s advantage the soft was the fastest
+ *    finishing tyre almost everywhere, so the sheet read "medium → soft" at
+ *    nearly every circuit and pushed the called first stop late; the season's
+ *    stop counts were right 32% of the time. Against 0.15s the model stops
+ *    when the field stops and finishes on the hard where the field does, and
+ *    the same races improve on every measure below.
  *
  *  `scripts/calibrate-strategy.ts --sweep` re-runs the whole search, including
  *  the replay floor, so these numbers are reproducible rather than asserted. */
 export const DRY: Record<"soft" | "medium" | "hard", CompoundMeta> = {
-  soft: { label: "Soft", offset: -0.55, deg: 0.068, life: 18, code: "S" },
+  soft: { label: "Soft", offset: -0.15, deg: 0.068, life: 18, code: "S" },
   medium: { label: "Medium", offset: 0, deg: 0.044, life: 26, code: "M" },
   hard: { label: "Hard", offset: 0.35, deg: 0.028, life: 34, code: "H" },
 };

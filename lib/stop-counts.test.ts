@@ -21,12 +21,14 @@ function forecastWith(plans: Array<{ stops: number; probability: number }>): Str
 
 describe("modelStopDistribution", () => {
   it("sums the plan probabilities by stop count", () => {
+    // Rate 0: measured plan weights only, with no disruption mixture.
     const distribution = modelStopDistribution(
       forecastWith([
         { stops: 1, probability: 0.2 },
         { stops: 2, probability: 0.6 },
         { stops: 3, probability: 0.2 },
       ]),
+      0,
     );
     expect(distribution[1]).toBeCloseTo(0.2, 5);
     expect(distribution[2]).toBeCloseTo(0.6, 5);
@@ -40,14 +42,21 @@ describe("modelStopDistribution", () => {
         { stops: 2, probability: 0.3 },
         { stops: 2, probability: 0.3 },
       ]),
+      0,
     );
     expect(distribution[2]).toBeCloseTo(1, 5);
     expect(Object.values(distribution).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 5);
   });
 
   it("falls back to uniform when there is nothing ranked", () => {
-    const distribution = modelStopDistribution(forecastWith([]));
+    const distribution = modelStopDistribution(forecastWith([]), 0);
     for (const k of [0, 1, 2, 3]) expect(distribution[k]).toBeCloseTo(0.25, 5);
+  });
+
+  it("moves one stop of weight into the tail, so a third stop is never impossible", () => {
+    const distribution = modelStopDistribution(forecastWith([{ stops: 2, probability: 1 }]), 0.2);
+    expect(distribution[2]).toBeCloseTo(0.8, 5);
+    expect(distribution[3]).toBeCloseTo(0.2, 5);
   });
 });
 

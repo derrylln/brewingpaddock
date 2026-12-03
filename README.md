@@ -150,9 +150,16 @@ What the season supports, and what it does not:
   are too few to overrule it.
 - **Tyre life is close to where it was.** Longer lives match more of the field's
   stop counts, but they push the called first stop later, and the pinned replay
-  floor in `lib/replay-accuracy.test.ts` rejects that trade. The table that keeps
-  the replay's mean window error at 6.6 laps prices the season's stop counts at
-  1.106 nats a race, against 1.256 for the longer fit.
+  floor in `lib/replay-accuracy.test.ts` rejects that trade. The shipped table
+  keeps the replay's mean window error at 6.75 laps.
+- The **soft's offset is the one number set by the plans, not the laps.** The
+  same-car race pairs say the soft is 0.19s slower than the medium at equal age,
+  which is a statement about who runs softs. At the old 0.55s advantage the soft
+  was the fastest finishing tyre at nearly every circuit — the sheet read
+  "medium → soft" everywhere and the called first stop was late — and the
+  season's stop counts were right 32% of the time. At 0.15s the model finishes
+  on the hard where the field does; that is worth more than the offset's
+  unmeasurable nominal size.
 - The **starting-tyre prior** is counted, not assumed: 58% medium, 32% soft, 10%
   hard across 449 starts.
 - The **track-temperature coefficient stays at 0.013**. It cannot be identified
@@ -160,11 +167,15 @@ What the season supports, and what it does not:
   the stop-count calibration neither prefers nor rejects a smaller value.
 
 `calibrate-strategy.ts` also refits `STOP_TEMPERATURE` in `lib/stop-counts.ts`,
-the exponent that flattens the model's stop-count distribution. With the new tyre
-table it is 6.7: best on the first half of the season and 1.089 nats a race on the
-second half, against 1.128 at the old 4.6. `STOP_PRIOR_WEIGHT` is left alone — it
-needs earlier runnings at the same circuit, and 2026 has one running per circuit,
-so every prior is null and the season cannot refit it.
+the exponent that flattens the model's stop-count distribution, and
+`EXTRA_STOP_RATE`, the chance of one unplanned extra stop. The season's stop
+counts now score 0.901 nats a race with the likeliest shape right 59% of the
+time, against 1.084 and 32% for the previous table; the four three-stop races
+that a clean plan cannot explain are why the disruption term exists. The first
+half of the season prefers a sharper temperature and the second half a flatter
+one, so neither half tunes it: 2.0 is the joint fit. `STOP_PRIOR_WEIGHT` is left
+alone — it needs earlier runnings at the same circuit, and 2026 has one running
+per circuit, so every prior is null and the season cannot refit it.
 
 The scripts cache OpenF1 responses under `/tmp/bp-openf1`, so a second run is
 free, and neither is part of the build.

@@ -12,9 +12,11 @@ import { circuitForRace, forecastRace } from "@/lib/strategy-forecast";
  * first stop of the top ten.
  *
  * The floors are the numbers the model produced when this test was added —
- * 2 of 8 stop counts and a 7.1-lap mean window error. They are deliberately
- * loose, because eight races cannot measure a small change, but a retune that
- * makes the calls worse should not be able to land quietly.
+ * 2 of 8 stop counts and a 7.1-lap mean window error — raised once, after the
+ * soft tyre's offset and the stop-count disruption term were fitted: the same
+ * eight races now give 4 of 8 and a 6.75-lap mean error. They stay loose around
+ * the current numbers, because eight races cannot measure a small change, but a
+ * retune that makes the calls worse should not be able to land quietly.
  *
  * If a change is meant to improve the model, raise these floors only after the
  * new numbers are measured, never to make a failing build green.
@@ -35,9 +37,9 @@ const ROUNDS = (replayCheck as { rounds: Round[] }).rounds;
 
 const FLOOR = {
   /** Stop counts the favourite must get exactly right. */
-  stopHits: 2,
+  stopHits: 4,
   /** Mean absolute error, in laps, between the called and actual first stop. */
-  meanPitError: 7.13,
+  meanPitError: 6.9,
 };
 
 function score() {
