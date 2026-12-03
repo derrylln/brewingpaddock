@@ -1,0 +1,86 @@
+{
+  "season": 2026,
+  "note": "Completed rounds with an official pit log, captured from the live record. The replay-accuracy test scores the current model on these; keep this list fixed so a retune is measured against the same races.",
+  "rounds": [
+    {
+      "round": 22,
+      "circuitId": "losail",
+      "raceName": "Qatar Grand Prix",
+      "date": "2026-11-29",
+      "country": "Qatar",
+      "time": "16:00:00Z",
+      "fieldStops": 2,
+      "firstPitLap": 11
+    },
+    {
+      "round": 21,
+      "circuitId": "vegas",
+      "raceName": "Las Vegas Grand Prix",
+      "date": "2026-11-22",
+      "country": "USA",
+      "time": "04:00:00Z",
+      "fieldStops": 1,
+      "firstPitLap": 19
+    },
+    {
+      "round": 20,
+      "circuitId": "interlagos",
+      "raceName": "Brazilian Grand Prix",
+      "date": "2026-11-08",
+      "country": "Brazil",
+      "time": "17:00:00Z",
+      "fieldStops": 3,
+      "firstPitLap": 16
+    },
+    {
+      "round": 19,
+      "circuitId": "rodriguez",
+      "raceName": "Mexico City Grand Prix",
+      "date": "2026-11-01",
+      "country": "Mexico",
+      "time": "20:00:00Z",
+      "fieldStops": 3,
+      "firstPitLap": 31
+    },
+    {
+      "round": 18,
+      "circuitId": "americas",
+      "raceName": "United States Grand Prix",
+      "date": "2026-10-25",
+      "country": "USA",
+      "time": "20:00:00Z",
+      "fieldStops": 1,
+      "firstPitLap": 19
+    },
+    {
+      "round": 17,
+      "circuitId": "marina_bay",
+      "raceName": "Singapore Grand Prix",
+      "date": "2026-10-11",
+      "country": "Singapore",
+      "time": "12:00:00Z",
+      "fieldStops": 1,
+      "firstPitLap": 32
+    },
+    {
+      "round": 16,
+      "circuitId": "sepang",
+      "raceName": "Bahrain Grand Prix in Malaysia",
+      "date": "2026-10-04",
+      "country": "Malaysia",
+      "time": "07:00:00Z",
+      "fieldStops": 3,
+      "firstPitLap": 9
+    },
+    {
+      "round": 15,
+      "circuitId": "baku",
+      "raceName": "Azerbaijan Grand Prix",
+      "date": "2026-09-26",
+      "country": "Azerbaijan",
+      "time": "11:00:00Z",
+      "fieldStops": 2,
+      "firstPitLap": 31
+    }
+  ]
+}

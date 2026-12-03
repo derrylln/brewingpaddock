@@ -370,7 +370,8 @@ export const DIRTY_AIR: Record<CircuitProfile["overtaking"], number> = {
  *
  * A virtual safety car slows the whole field, so the pit lane is relatively
  * cheaper but not free; a full safety car bunches the pack and costs less
- * again. Both are applied only to a stop that falls inside the window.
+ * again. Teams measure the saving at roughly 35–45% under a VSC, which puts
+ * the remaining cost between 0.55 and 0.65 of a green-flag stop.
  */
 export const STOP_DISCOUNT: Record<"green" | "vsc" | "sc", number> = {
   green: 1,
@@ -378,17 +379,20 @@ export const STOP_DISCOUNT: Record<"green" | "vsc" | "sc", number> = {
   sc: 0.45,
 };
 
+/** Seconds of fuel weight on board at the start, burned off over the race. */
+const FUEL_PENALTY_TOTAL = 3.0;
+
+/** Laps of dirty air charged when a stop rejoins into a train. */
+const TRAIN_LAPS = 3;
+
 /**
  * Fuel burn, priced per lap of the race distance still to run.
  *
- * A car starts with roughly three seconds of fuel weight on board and burns it
- * off over the distance, so the same tyre is quicker on lap 50 than on lap 5.
- * Without this the model made early stops look better than they are, because it
- * ignored the free lap time every car gets late in the race. Two seconds of the
- * three is treated as the modelled penalty, the rest as baseline.
+ * A car starts with the fuel weight on board and burns it off over the
+ * distance, so the same tyre is quicker on lap 50 than on lap 5. Without this
+ * the model ignored the free lap time every car gets late in the race, which
+ * biases every stop later than it should be.
  */
-const FUEL_PENALTY_TOTAL = 3.0;
-
 function fuelPenalty(lap: number, totalLaps: number): number {
   return (FUEL_PENALTY_TOTAL * Math.max(0, totalLaps - lap + 1)) / Math.max(1, totalLaps);
 }
@@ -501,7 +505,7 @@ function simulate(input: StrategyInput, circuit: CircuitProfile, plan: Plan): St
       // price of the stop — higher the harder passing is at this circuit.
       const rejoinGap = total - (rival[lap - input.lap] ?? total);
       if (rejoinGap > 0.4 && rejoinGap < 3.2) {
-        const trainCost = DIRTY_AIR[circuit.overtaking] * 3;
+        const trainCost = DIRTY_AIR[circuit.overtaking] * TRAIN_LAPS;
         total += trainCost;
         notes.push(
           `Pit exit on lap ${lap} rejoins ${rejoinGap.toFixed(1)}s behind the neutral car: about ${trainCost.toFixed(
