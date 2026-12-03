@@ -2,6 +2,13 @@ import { readArchive, writeArchive } from "@/lib/archive";
 import { cached } from "@/lib/cache";
 import type { ConstructorStanding, DriverStanding, PitStop, RaceResult } from "@/lib/f1";
 import {
+  summariseConditions,
+  type ControlRow,
+  type PitRow,
+  type RaceConditions,
+  type StintRow,
+} from "@/lib/race-conditions";
+import {
   CACHED_TELEMETRY,
   downsample,
   withDistance,
@@ -876,6 +883,93 @@ export async function getPitStopsFromOpenF1(
         });
       }
       return stops.length > 0 ? stops : null;
+    });
+  } catch {
+    return null;
+  }
+}
+
+type OpenF1StintRow = {
+  driver_number: number;
+  stint_number: number;
+  compound: string | null;
+  lap_start: number;
+  lap_end: number | null;
+};
+
+type OpenF1ControlRow = {
+  date: string;
+  category: string;
+  message: string;
+  flag: string | null;
+  lap_number: number | null;
+};
+
+/**
+ * What really happened in a completed race: stint lengths and compounds, real
+ * pit-lane loss, and the safety-car windows from race control.
+ *
+ * The forecast has been a dry, clean-race optimum with hardcoded safety-car
+ * odds. These three feeds are the inputs that turn it into a model of the race
+ * that was run: how many stops the field actually made, where the first one
+ * fell, what a stop really cost and when the track went yellow.
+ *
+ * All three come from the same session and are cached together, so a page that
+ * wants conditions does not fan out into three throttled calls every time.
+ */
+export async function getRaceConditions(race: {
+  date: string;
+  totalLaps?: number;
+}): Promise<RaceConditions | null> {
+  try {
+    const day = Date.parse(`${race.date}T00:00:00Z`);
+    if (!Number.isFinite(day)) return null;
+    const session = await sessionNear("Race", day, 3 * 86_400_000);
+    if (!session) return null;
+
+    return await cached(`openf1:conditions:v3:${race.date}`, TTL.table, async () => {
+      const [stints, pits, control] = await Promise.all([
+        of1<OpenF1StintRow[]>(`/stints?session_key=${session.session_key}`, 16000, 3),
+        of1<OpenF1PitRow[]>(`/pit?session_key=${session.session_key}`, 16000, 3),
+        of1<OpenF1ControlRow[]>(`/race_control?session_key=${session.session_key}`, 16000, 3),
+      ]);
+      // Stints are the spine of the summary: without them there are no stop
+      // counts at all. A null read is a throttled host, not an empty race, so
+      // throw and keep the blank out of the cache.
+      if (!stints) throw new Error("OpenF1 stints unavailable");
+      if (stints.length === 0) return null;
+
+      const stintRows: StintRow[] = stints.map((row) => ({
+        driverNumber: row.driver_number,
+        stint: row.stint_number,
+        compound: row.compound,
+        lapStart: row.lap_start,
+        lapEnd: row.lap_end,
+      }));
+      const pitRows: PitRow[] = (pits ?? []).map((row) => ({
+        driverNumber: row.driver_number,
+        lap: row.lap_number,
+        laneDuration: row.lane_duration,
+        stopDuration: row.stop_duration,
+      }));
+      const controlRows: ControlRow[] = (control ?? []).map((row) => ({
+        date: row.date,
+        category: row.category,
+        message: row.message,
+        flag: row.flag,
+        lap: row.lap_number,
+      }));
+
+      const distance =
+        race.totalLaps ??
+        Math.max(...stintRows.map((row) => row.lapEnd ?? row.lapStart), 0);
+
+      return summariseConditions({
+        stints: stintRows,
+        pits: pitRows,
+        control: controlRows,
+        totalLaps: distance,
+      });
     });
   } catch {
     return null;
