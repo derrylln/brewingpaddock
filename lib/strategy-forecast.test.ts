@@ -82,6 +82,46 @@ describe("race forecast at every circuit", () => {
   }, 120_000);
 });
 
+describe("circuit prior", () => {
+  const race = circuitForRace({
+    raceName: "Qatar Grand Prix",
+    circuitId: "losail",
+    round: 22,
+    date: "2026-11-29",
+    country: "Qatar",
+  });
+
+  const prior = {
+    races: 2,
+    safetyCarRate: 1,
+    pitLoss: 41.24,
+    stopMode: 2,
+    medianFirstStop: 12,
+  };
+
+  it("cites the measured history in its assumptions", () => {
+    const forecast = forecastRace(race, prior);
+    expect(forecast.assumptions.join(" ")).toContain("earlier runnings at this circuit");
+    expect(forecast.assumptions.join(" ")).toContain("100% of them had a safety car or VSC");
+  });
+
+  it("ignores the measured pit-lane time, which is not a pit loss", () => {
+    // OpenF1's lane duration is time in the pit lane, not time lost. Feeding it
+    // in moved Qatar's called stop from lap 20 to the end of the race, so the
+    // profile keeps its own estimate and this test stops it coming back.
+    const plain = forecastRace(race);
+    const withPrior = forecastRace(race, prior);
+    expect(withPrior.plans[0]?.pitLaps).toEqual(plain.plans[0]?.pitLaps);
+  });
+
+  it("keeps pricing legal plans with a prior attached", () => {
+    for (const plan of forecastRace(race, prior).plans) {
+      if (plan.stops === 0) continue;
+      expect(new Set(plan.compounds).size).toBeGreaterThan(1);
+    }
+  });
+});
+
 describe("legalDryPlan", () => {
   it("rejects a one-stop onto the starting compound", () => {
     expect(legalDryPlan("medium", [{ compound: "medium" }])).toBe(false);

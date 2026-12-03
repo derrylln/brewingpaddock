@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   conditionsNote,
   mode,
+  priorFrom,
   safetyCarPeriods,
   summariseConditions,
   type ControlRow,
@@ -137,6 +138,29 @@ describe("safetyCarPeriods", () => {
       { date: "2026-03-01T14:01:00Z", category: "Flag", message: "GREEN", flag: "GREEN", lap: 5 },
     ]);
     expect(periods).toEqual([]);
+  });
+});
+
+describe("priorFrom", () => {
+  const summary = summariseConditions({ stints, pits, control, totalLaps: 57 });
+
+  it("returns null with no history", () => {
+    expect(priorFrom([])).toBeNull();
+  });
+
+  it("folds earlier runnings into measured odds", () => {
+    const quiet = summariseConditions({
+      stints: stints.slice(0, 2),
+      pits: [],
+      control: [],
+      totalLaps: 57,
+    });
+    const prior = priorFrom([summary, quiet]);
+    expect(prior).not.toBeNull();
+    expect(prior?.races).toBe(2);
+    // One of the two runnings had a safety car.
+    expect(prior?.safetyCarRate).toBe(0.5);
+    expect(prior?.pitLoss).toBe(21.5);
   });
 });
 

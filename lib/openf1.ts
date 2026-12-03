@@ -2,7 +2,9 @@ import { readArchive, writeArchive } from "@/lib/archive";
 import { cached } from "@/lib/cache";
 import type { ConstructorStanding, DriverStanding, PitStop, RaceResult } from "@/lib/f1";
 import {
+  priorFrom,
   summariseConditions,
+  type CircuitPrior,
   type ControlRow,
   type PitRow,
   type RaceConditions,
@@ -203,6 +205,22 @@ async function rawSessions(includeUpcoming = false): Promise<OpenF1Session[]> {
         .sort((a, b) => Date.parse(b.date_start) - Date.parse(a.date_start));
     },
   );
+}
+
+/**
+ * Every completed session of one year, newest first.
+ *
+ * `rawSessions` only answers for the current year, which is enough for the
+ * telemetry picker but not for a prior that has to reach back a season or two.
+ */
+async function sessionsForYear(year: number): Promise<OpenF1Session[]> {
+  return cached(`openf1:sessions:${year}:year`, TTL.sessions, async () => {
+    const list = await of1<OpenF1Session[]>(`/sessions?year=${year}`, 15000, 2);
+    if (!list || list.length === 0) throw new Error(`OpenF1 session list unavailable for ${year}`);
+    return list
+      .filter((session) => !session.is_cancelled)
+      .sort((a, b) => Date.parse(b.date_start) - Date.parse(a.date_start));
+  });
 }
 
 function cachedSessions(): SessionOption[] {
@@ -924,7 +942,10 @@ export async function getRaceConditions(race: {
   try {
     const day = Date.parse(`${race.date}T00:00:00Z`);
     if (!Number.isFinite(day)) return null;
-    const session = await sessionNear("Race", day, 3 * 86_400_000);
+    const year = new Date(day).getUTCFullYear();
+    const session = (await sessionsForYear(year)).find(
+      (entry) => entry.session_name === "Race" && Math.abs(Date.parse(entry.date_start) - day) <= 3 * 86_400_000,
+    );
     if (!session) return null;
 
     return await cached(`openf1:conditions:v3:${race.date}`, TTL.table, async () => {
@@ -970,6 +991,54 @@ export async function getRaceConditions(race: {
         control: controlRows,
         totalLaps: distance,
       });
+    });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What this circuit usually does, from runnings *before* the one being
+ * forecast. The race's own session is only used to learn which circuit it is;
+ * its race control and stints never enter the prior, so a replay cannot peek at
+ * the yellow flags it is supposed to predict.
+ *
+ * Two earlier runnings is enough to move the safety-car odds off a hardcoded
+ * table without averaging away the circuit's character.
+ */
+export async function getCircuitPrior(race: { date: string }): Promise<CircuitPrior | null> {
+  try {
+    const day = Date.parse(`${race.date}T00:00:00Z`);
+    if (!Number.isFinite(day)) return null;
+    const year = new Date(day).getUTCFullYear();
+    const own = (await sessionsForYear(year)).find(
+      (entry) => entry.session_name === "Race" && Math.abs(Date.parse(entry.date_start) - day) <= 3 * 86_400_000,
+    );
+    if (!own) return null;
+
+    return await cached(`openf1:prior:v1:${race.date}`, TTL.table, async () => {
+      const years = [own.year - 1, own.year - 2];
+      const lists = await Promise.all(
+        years.map((priorYear) => sessionsForYear(priorYear).catch(() => [])),
+      );
+      const earlier = lists
+        .flatMap((list) => list)
+        .filter(
+          (session) =>
+            session.session_name === "Race" &&
+            session.circuit_short_name === own.circuit_short_name &&
+            Date.parse(session.date_start) < day,
+        )
+        .sort((a, b) => Date.parse(b.date_start) - Date.parse(a.date_start))
+        .slice(0, 2);
+      if (earlier.length === 0) return null;
+
+      const history: RaceConditions[] = [];
+      for (const session of earlier) {
+        const conditions = await getRaceConditions({ date: session.date_start.slice(0, 10) });
+        if (conditions) history.push(conditions);
+      }
+      return priorFrom(history);
     });
   } catch {
     return null;

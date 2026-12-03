@@ -13,6 +13,7 @@ import {
   type PitStop,
   type Race,
 } from "@/lib/f1";
+import { getCircuitPrior } from "@/lib/openf1";
 import { circuitForRace, forecastRace } from "@/lib/strategy-forecast";
 
 /**
@@ -114,9 +115,13 @@ function snapshotPits(season: number, round: number): PitStop[] {
 /** The current model's call, cached for the afternoon: it is only used to fill gaps. */
 function replayCall(season: number, race: Race): Promise<PredictedCall | null> {
   return cached(
-    `forecast:round:v3:${season}:${race.round}:${race.date}`,
+    `forecast:round:v4:${season}:${race.round}:${race.date}`,
     6 * 60 * 60_000,
     async (): Promise<PredictedCall | null> => {
+      // The prior is built from earlier runnings at this circuit, so the replay
+      // still cannot see the race's own safety cars — it only knows how this
+      // circuit has behaved before.
+      const prior = await getCircuitPrior({ date: race.date }).catch(() => null);
       const forecast = forecastRace(
         circuitForRace({
           raceName: race.raceName,
@@ -126,6 +131,7 @@ function replayCall(season: number, race: Race): Promise<PredictedCall | null> {
           time: race.time,
           country: race.Circuit.Location.country,
         }),
+        prior,
       );
       const favourite = forecast.plans[0];
       if (!favourite) return null;

@@ -1,3 +1,4 @@
+import type { CircuitPrior } from "@/lib/race-conditions";
 import {
   CIRCUITS,
   DIRTY_AIR,
@@ -238,9 +239,16 @@ function safetyCarProbability(key: CircuitKey | null, profile: CircuitProfile): 
  *   half, and a cheap stop only exists if the stop falls inside the window, so
  *   the window is passed to the model instead of a lap-1 flag.
  */
-function scenariosFor(profile: CircuitProfile, key: CircuitKey | null): Scenario[] {
+function scenariosFor(
+  profile: CircuitProfile,
+  key: CircuitKey | null,
+  measuredRate?: number | null,
+): Scenario[] {
   const laps = profile.laps;
-  const scProb = safetyCarProbability(key, profile);
+  // A circuit's own recent runnings beat the hand-written table when we have
+  // them: the table is a prior too, just one nobody measured.
+  const scProb =
+    typeof measuredRate === "number" ? Math.min(0.75, Math.max(0.05, measuredRate)) : safetyCarProbability(key, profile);
   const deg = profile.abrasion;
 
   // Hotter races push weight towards fresh rubber late; cool ones towards track position.
@@ -408,12 +416,17 @@ function meanLap(values: number[]): number {
   return Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
 }
 
-export function forecastRace(race: ForecastRace): StrategyForecast {
+export function forecastRace(race: ForecastRace, prior?: CircuitPrior | null): StrategyForecast {
+  // The prior's pit loss is deliberately not used. OpenF1's `lane_duration` is
+  // time spent in the pit lane (Lusail 28.6s, Interlagos 41.2s), not the time
+  // lost against staying out, which is what the model charges — feeding it in
+  // pushed every stop later and made the replay worse. The profile keeps its
+  // own estimate until a real loss can be measured.
   const profile = profileFor(race.circuit, race.laps || 57, race.circuitName);
   const totalLaps = profile.laps;
   const minStops = profile.minStops ?? 0;
   const plans = planShapes(totalLaps, minStops, profile.abrasion);
-  const scenarios = scenariosFor(profile, race.circuit);
+  const scenarios = scenariosFor(profile, race.circuit, prior?.safetyCarRate ?? null);
 
   const groups = new Map<
     string,
@@ -555,6 +568,19 @@ export function forecastRace(race: ForecastRace): StrategyForecast {
         STOP_DISCOUNT.sc * 100,
       )}%, so a stop inside the window is only taken when it is genuinely cheap.`,
       "Fuel burn is priced: a full tank costs about 3.0s and is burned off over the race distance, so late laps are cheaper for everyone and an early stop buys fewer of those cheap laps than a later one.",
+      ...(prior
+        ? [
+            `Safety-car odds and pit loss come from ${prior.races} earlier running${
+              prior.races === 1 ? "" : "s"
+            } at this circuit, not from the race being forecast: ${
+              prior.safetyCarRate === null
+                ? "no measured rate"
+                : `${Math.round(prior.safetyCarRate * 100)}% of them had a safety car or VSC`
+            } and the field most often stopped ${prior.stopMode ?? "—"} time${
+              prior.stopMode === 1 ? "" : "s"
+            }.`,
+          ]
+        : []),
       "Every plan obeys the dry-race compound rule: a car that stops must run at least two different dry tyres, so a one-stop onto the tyre it started on is never priced.",
       "Dry running only, so this is the baseline plan rather than a wet-race call. Percentages are the share of scenarios that pick a plan shape (one, two or three stops), not a bookmaker's price.",
     ],

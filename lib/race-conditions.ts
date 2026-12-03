@@ -200,6 +200,41 @@ export function mode(values: number[]): number | null {
   return best;
 }
 
+/**
+ * A circuit's recent behaviour, as a forecast input.
+ *
+ * This is deliberately built from *earlier* runnings at the same circuit, never
+ * from the race being forecast: a replay that read its own safety-car windows
+ * would be hindsight dressed up as a model. Everything here is ex-ante.
+ */
+export type CircuitPrior = {
+  /** Runnings the prior is built from. */
+  races: number;
+  /** Share of those runnings that had at least one safety car or VSC. */
+  safetyCarRate: number | null;
+  pitLoss: number | null;
+  /** Most common stop count across all those runnings. */
+  stopMode: number | null;
+  medianFirstStop: number | null;
+};
+
+/** Fold earlier runnings into one prior. Null when there is nothing to fold. */
+export function priorFrom(history: RaceConditions[]): CircuitPrior | null {
+  if (history.length === 0) return null;
+  const stopped = history.flatMap((race) => race.stops);
+  const firstStops = history.flatMap((race) => race.firstStops);
+  const withSafetyCar = history.filter((race) => race.periods.length > 0).length;
+  return {
+    races: history.length,
+    safetyCarRate: withSafetyCar / history.length,
+    pitLoss: median(
+      history.map((race) => race.pitLoss).filter((value): value is number => value !== null),
+    ),
+    stopMode: mode(stopped),
+    medianFirstStop: median(firstStops),
+  };
+}
+
 /** One line the forecast can show next to its assumptions. */
 export function conditionsNote(conditions: RaceConditions, circuitName: string): string {
   const typical = mode(conditions.stops);
