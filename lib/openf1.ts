@@ -1019,7 +1019,7 @@ export async function getCircuitPrior(race: { date: string }): Promise<CircuitPr
     );
     if (!own) return null;
 
-    return await cached(`openf1:prior:v1:${race.date}`, TTL.table, async () => {
+    return await cached(`openf1:prior:v2:${race.date}`, TTL.table, async () => {
       const years = [own.year - 1, own.year - 2];
       const lists = await Promise.all(
         years.map((priorYear) => sessionsForYear(priorYear).catch(() => [])),

@@ -11,6 +11,8 @@
  * fetching lives in `lib/openf1.ts` next to the rest of that API's client code.
  */
 
+import { smoothedPrior, type StopDistribution } from "@/lib/stop-counts";
+
 export type StintRow = {
   driverNumber: number;
   /** 1-based stint number within the race. */
@@ -215,6 +217,8 @@ export type CircuitPrior = {
   pitLoss: number | null;
   /** Most common stop count across all those runnings. */
   stopMode: number | null;
+  /** Every driver's stop count, smoothed into P(0/1/2/3 stops). */
+  stopDistribution: StopDistribution;
   medianFirstStop: number | null;
 };
 
@@ -231,6 +235,7 @@ export function priorFrom(history: RaceConditions[]): CircuitPrior | null {
       history.map((race) => race.pitLoss).filter((value): value is number => value !== null),
     ),
     stopMode: mode(stopped),
+    stopDistribution: smoothedPrior(stopped),
     medianFirstStop: median(firstStops),
   };
 }

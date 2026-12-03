@@ -96,6 +96,7 @@ describe("circuit prior", () => {
     safetyCarRate: 1,
     pitLoss: 41.24,
     stopMode: 2,
+    stopDistribution: { 0: 0.02, 1: 0.08, 2: 0.85, 3: 0.05 },
     medianFirstStop: 12,
   };
 
