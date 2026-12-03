@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import PassCheckout from "@/components/PassCheckout";
 import { getForecastRecord, type ForecastRecord } from "@/lib/forecast-record";
 import { instagramHandle, instagramUrl } from "@/lib/instagram";
 import { getPredictRecord, type PredictRecord } from "@/lib/predict-record";
+import { checkoutOpen } from "@/lib/payments";
 import { passPrice } from "@/lib/pricing";
 
 export const metadata: Metadata = {
@@ -213,6 +215,7 @@ function PredictorProof({ record }: { record: PredictRecord }) {
 
 export default async function PricingPage() {
   const price = passPrice();
+  const open = checkoutOpen();
   // A marketing page must render even when a data source is having a bad day.
   const [forecast, predict] = await Promise.all([
     getForecastRecord().catch(() => null),
@@ -252,13 +255,19 @@ export default async function PricingPage() {
               one it uses.
             </p>
             <div className="unlock-row">
-              <span className="btn btn-primary paywall-soon">Passes open soon</span>
+              {open ? (
+                <PassCheckout label={`Get the pass · ${price.usd} a month`} />
+              ) : (
+                <span className="btn btn-primary paywall-soon">Passes open soon</span>
+              )}
               <Link className="btn btn-ghost" href="/unlock">
-                Owner? Sign in
+                {open ? "Already have a pass? Sign in" : "Owner? Sign in"}
               </Link>
             </div>
             <p className="pricing-fine mono">
-              No checkout is open yet — this page is the offer, not a payment.
+              {open
+                ? "Card and receipt are handled by Stripe. Sign in first: the pass attaches to your account."
+                : "No checkout is open yet — this page is the offer, not a payment."}
             </p>
           </div>
 
@@ -379,8 +388,9 @@ export default async function PricingPage() {
             <div>
               <h3>Is it a subscription?</h3>
               <p>
-                The plan is a monthly pass you can cancel whenever. Both prices are shown; a card is
-                charged in the currency it uses. Checkout is not open yet.
+                A monthly pass, cancel whenever. The charge is {price.usd} in USD, taken by Stripe on
+                its own checkout page. The rupiah figure is shown for reference; the card is charged
+                in dollars.
               </p>
             </div>
             <div>

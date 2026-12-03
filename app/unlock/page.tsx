@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import OwnerSignIn from "@/components/OwnerSignIn";
+import PassCheckout from "@/components/PassCheckout";
 import { clerkConfigured } from "@/lib/clerk";
 import { isOwner } from "@/lib/owner";
+import { checkoutOpen } from "@/lib/payments";
 import { passPrice } from "@/lib/pricing";
 
 export const metadata: Metadata = {
@@ -17,6 +19,7 @@ export default async function UnlockPage() {
   const clerk = clerkConfigured();
   const owner = await isOwner();
   const price = passPrice();
+  const open = checkoutOpen();
 
   return (
     <div className="page">
@@ -30,8 +33,8 @@ export default async function UnlockPage() {
           </h1>
           <p className="page-deck">
             The strategist&apos;s full plan sheet and the race forecast sit behind the pass. Sign in
-            with the owner account and they open for this session; nothing else on the site changes,
-            and signing out closes them again.
+            with the owner account, or with the account that bought a pass, and they open; nothing
+            else on the site changes, and signing out closes them again.
           </p>
         </header>
 
@@ -45,11 +48,18 @@ export default async function UnlockPage() {
             <span className="mono pass-price-currency">IDR</span>
           </p>
           <p className="data-note mono">
-            One pass, two currencies. Passes are not on sale yet — this page signs the owner in.{" "}
+            {open
+              ? "A month, charged in USD through Stripe. Sign in first — the pass attaches to your account, and this page opens it again on any device."
+              : "One pass, two currencies. Passes are not on sale yet — this page signs the owner in."}{" "}
             <Link className="text-link" href="/pricing">
               What the pass includes ↗
             </Link>
           </p>
+          {open ? (
+            <div className="unlock-row">
+              <PassCheckout label={`Get the pass · ${price.usd} a month`} />
+            </div>
+          ) : null}
         </div>
 
         {clerk ? (

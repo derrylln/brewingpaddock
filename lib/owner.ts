@@ -1,6 +1,7 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 
 import { clerkConfigured, ownerEmail } from "@/lib/clerk";
+import { hasPass } from "@/lib/payments";
 
 /**
  * The owner is the one Clerk account whose email matches `OWNER_EMAIL`. The
@@ -24,7 +25,15 @@ async function clerkOwner(): Promise<boolean> {
   }
 }
 
-/** Whether this request is the owner. Reads the session, so callers render dynamically. */
+/**
+ * Whether this request may read the paid sheets.
+ *
+ * Two ways in: the owner account, and a paid pass held by whichever Clerk account
+ * is signed in. The name is kept because every gate already reads it, but it is
+ * an entitlement check rather than an identity check — `clerkOwner` is the part
+ * that is about who.
+ */
 export async function isOwner(): Promise<boolean> {
-  return clerkOwner();
+  if (await clerkOwner()) return true;
+  return hasPass();
 }

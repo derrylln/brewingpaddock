@@ -416,10 +416,11 @@ forecast, and the premium routes (`/api/predict`, `/api/strategy/forecast`,
 `/api/ai/strategy/forecast`, the two record endpoints) answer `401` or a
 redacted payload. Nothing is hidden with CSS alone.
 
-The only door is **Clerk plus `OWNER_EMAIL`**. `/unlock` shows a sign-in; a session
-counts for the owner only when the signed-in account's email matches
-`OWNER_EMAIL` (case-insensitive). Any other account is told it is not the owner
-account and sees the public site unchanged. Clerk needs
+There are two ways in, and both need a Clerk session: the **owner** account, whose
+email matches `OWNER_EMAIL` (case-insensitive), and any saved **paid pass** on the
+signed-in account (see [Taking the payment](#taking-the-payment)). `/unlock` shows
+the sign-in; an account with neither is told so and sees the public site
+unchanged. Clerk needs
 `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`, and the check itself is
 `isOwner()` in `lib/owner.ts`.
 
@@ -452,8 +453,33 @@ Both amounts are optional environment values, read at render time:
 - `PASS_PRICE_IDR` — rupiah, default `49000`.
 
 An unset or unreadable value falls back to the default rather than showing `$0`.
-This is the price as displayed: nothing in the app takes a payment, and there is
-no checkout behind the paywall yet.
+The card is charged in **USD**; the rupiah figure is for reference.
+
+### Taking the payment
+
+Checkout is **Stripe-hosted** (`lib/payments.ts`): the browser is sent to Stripe's
+own page, so no card data touches this site. Three values turn it on, and without
+all three — plus Redis for the entitlement — the offer says "passes open soon" and
+`POST /api/checkout` answers `503` instead of failing oddly:
+
+- `STRIPE_SECRET_KEY` — the live secret key, saved as a **Secret**.
+- `STRIPE_PRICE_ID` — the monthly **USD** price id (`price_…`) from the Stripe
+dashboard. Create the product there; the site does not create prices.
+- `STRIPE_WEBHOOK_SECRET` — the signing secret of the webhook endpoint
+`https://brewingpaddock.vercel.app/api/stripe/webhook`, subscribed to
+`checkout.session.completed`, `customer.subscription.created`,
+`customer.subscription.updated` and `customer.subscription.deleted`.
+
+Flow: `POST /api/checkout` (signed-in only — the pass belongs to a Clerk account)
+-> Stripe Checkout with `client_reference_id` set to the Clerk user id -> webhook
+-> an entitlement `bp-pass:<userId>` in Redis holding the paid-through date.
+`isOwner()` in `lib/owner.ts` now means "may read the paid sheets": the owner
+email, or a live pass on the signed-in account. Nothing is granted on the redirect
+back from Stripe, only on the verified webhook, and a Redis outage locks the
+sheets rather than opening them.
+
+Cancelling in Stripe ends the subscription; the `deleted` webhook removes the
+entitlement, so the pass closes at the end of the paid period.
 
 `/pricing` is the sales page. It lists what the pass opens and what stays free,
 quotes both prices, and shows the two models' track records as proof: the same
@@ -489,6 +515,10 @@ Pushing to `main` deploys, and no Cloudflare credentials exist in this repositor
      project.
    - `PASS_PRICE_USD` / `PASS_PRICE_IDR` — optional. The displayed pass price, defaulting to
      `2.99` and `49000`. See [Pricing](#pricing).
+   - `STRIPE_SECRET_KEY` / `STRIPE_PRICE_ID` / `STRIPE_WEBHOOK_SECRET` — turns real checkout on.
+     The first is a **Secret**; the price id is the monthly USD price created in Stripe; the webhook
+     secret comes from the endpoint pointed at `/api/stripe/webhook`. Until all three are set the
+     site shows "passes open soon" and takes no money. See [Taking the payment](#taking-the-payment).
 3. **Deployments → Redeploy** after adding or changing a variable: Vercel does not inject new values
    into a deployment that already exists.
 4. The daily **FIA papers** workflow commits `data/fia-reports.json`, and that push is what triggers
