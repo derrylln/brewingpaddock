@@ -154,7 +154,7 @@ function replayCall(season: number, race: Race): Promise<PredictedCall | null> {
 }
 
 export function getForecastRecord(): Promise<ForecastRecord> {
-  return cached("forecast:record:v6", 30 * 60_000, async () => {
+  return cached("forecast:record:v7", 30 * 60_000, async () => {
     const season = await resolveSeason();
     const [schedule, log] = await Promise.all([getSchedule(season), readForecastLog(season)]);
 
@@ -277,9 +277,12 @@ export function getForecastRecord(): Promise<ForecastRecord> {
     const saved = scoredRows.filter((row) => row.predicted.source === "saved").length;
 
     // The baselines are scored on exactly the rounds the model was scored on, so
-    // the comparison is like for like.
-    const stopRows = scoredRows.filter((row) => row.actual.fieldStops !== null);
-    const firstLaps = scoredRows
+    // the comparison is like for like: the stop guess counts every scored round
+    // (a round with no pit log cannot be a hit either way), and the lap guess is
+    // measured on the rounds that produced a pit delta, the same rows the model's
+    // window error averages over.
+    const pitRows = scoredRows.filter((row) => row.pitDelta !== null);
+    const firstLaps = pitRows
       .map((row) => row.actual.firstPitLap)
       .filter((lap): lap is number => lap !== null);
     const medianPitLap = median(firstLaps);
@@ -305,7 +308,7 @@ export function getForecastRecord(): Promise<ForecastRecord> {
           : Math.round((deltas.reduce((sum, delta) => sum + Math.abs(delta), 0) / deltas.length) * 10) /
             10,
       baselines: {
-        oneStopHits: stopRows.filter((row) => row.actual.fieldStops === 1).length,
+        oneStopHits: scoredRows.filter((row) => row.actual.fieldStops === 1).length,
         medianPitLap,
         medianPitError,
       },
