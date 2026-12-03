@@ -115,10 +115,51 @@ The weights are set by late-race conditions, not a flat average
   corrected abrasion unlocks the shapes on its own.
 - **Tyre life scales with abrasion, not just the rate of loss.** `tyreLife` in
   `lib/strategy.ts` divides the base life by the circuit's abrasion, so a soft
-  lasts 32 laps at Monaco and 14 at Lusail, and the total drop at the cliff stays
+  lasts 38 laps at Monaco and 16 at Lusail, and the total drop at the cliff stays
   the same while the clock moves. The cliff check covers every stint, not only
   the last one, so an over-long opening stint is priced instead of passing as
   low risk. The forecast lists the three lives it used in its assumptions.
+
+### Fitting the tyre numbers
+
+`DRY` in `lib/strategy.ts` and the starting-tyre prior in
+`lib/strategy-forecast.ts` are not hand-written any more. Two scripts read the
+2026 season and replace the guesswork:
+
+```bash
+python3 scripts/fit-strategy.py --calibration   # stints, laps, weather, pit log
+npx tsx scripts/calibrate-strategy.ts           # price the season, print the hits
+```
+
+`fit-strategy.py` joins every race's stints to the laps they produced and the
+track temperature at the time, and removes a (session, lap) and a
+(session, driver) fixed effect before fitting. That is what makes the slopes
+tyre wear: everything common to the field at a given moment — fuel load, rubber
+going down, the track cooling — comes out in the lap effect, and the car comes
+out in the driver effect. Fitting raw lap times instead puts the hard compound at
+-0.007s a lap, i.e. tyres getting faster with age, because fuel burn and track
+evolution are larger than the wear.
+
+What the season supports, and what it does not:
+
+- The **pooled dry slope** is 0.047s a lap per unit of abrasion over 21,294 green
+  laps in 22 races. The table is scaled to that level; its compound ordering is
+  kept, because the split is not identifiable: teams pick the compound and the
+  stint length together, so a soft that lasts is a well-managed soft, and the raw
+  per-compound fit puts the soft below the hard. The 13 clean qualifying pairs
+  are too few to overrule it.
+- **Tyre life was too short.** Lives 20% longer match the field's stop count in
+  13 of 22 races against 9 before, with a smaller total stop error (12.5 against
+  15.5). The cost is `mean |first pit|`, which rises from 8.1 to 10.7 laps: the
+  model now expects one-stop races to stop later than they do.
+- The **starting-tyre prior** is counted, not assumed: 58% medium, 32% soft, 10%
+  hard across 449 starts.
+- The **temperature coefficient stays at 0.013**. It cannot be identified from
+  lap times — every car sees the same track temperature on a given lap — and the
+  pit log has no preference between 0.008 and 0.013; 0.02 and above are worse.
+
+The scripts cache OpenF1 responses under `/tmp/bp-openf1`, so a second run is
+free, and neither is part of the build.
 
 Below the forecast is the **track record** (`GET /api/strategy/record`,
 `lib/forecast-record.ts`): the last eight completed rounds next to the official

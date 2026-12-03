@@ -286,10 +286,17 @@ function scenariosFor(profile: CircuitProfile, key: CircuitKey | null): Scenario
   ];
 }
 
-const STARTS: Array<{ compound: Compound; weight: number }> = [
-  { compound: "medium", weight: 0.5 },
-  { compound: "soft", weight: 0.3 },
-  { compound: "hard", weight: 0.2 },
+/** The starting-tyre prior: how likely each compound is to be the one a car
+ *  begins on. Counted from the compound every car actually started on in the
+ *  2026 races — 58% medium, 32% soft, 10% hard over 449 starts — rather than
+ *  the round halves the model opened with. Re-scored against the pit log by
+ *  `scripts/calibrate-strategy.ts`, the prior does not move the stop count, so
+ *  it is the measured shares that ship. Exported so the calibration can price an
+ *  alternative prior over the same races. */
+export const STARTS: Array<{ compound: Compound; weight: number }> = [
+  { compound: "medium", weight: 0.58 },
+  { compound: "soft", weight: 0.32 },
+  { compound: "hard", weight: 0.1 },
 ];
 
 type Sample = { option: StrategyOption; scenario: Scenario; start: Compound };

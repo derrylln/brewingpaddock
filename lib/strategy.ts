@@ -254,12 +254,46 @@ export const CIRCUITS: Record<CircuitKey, CircuitProfile> = {
 
 type CompoundMeta = { label: string; offset: number; deg: number; life: number; code: string };
 
-/** `life` is the lap count at abrasion 1.0 — see tyreLife for the per-circuit figure. */
-const DRY: Record<"soft" | "medium" | "hard", CompoundMeta> = {
-  soft: { label: "Soft", offset: -0.55, deg: 0.075, life: 19, code: "S" },
-  medium: { label: "Medium", offset: 0, deg: 0.048, life: 27, code: "M" },
-  hard: { label: "Hard", offset: 0.35, deg: 0.031, life: 36, code: "H" },
+/** The dry compounds' tunables, fitted to OpenF1 race data by
+ *  `scripts/fit-strategy.py` and scored by `scripts/calibrate-strategy.ts`.
+ *
+ *  `deg` is seconds a lap per unit of circuit abrasion at 30°C, `life` the lap
+ *  at which the tyre's second, steeper phase begins at abrasion 1.0 (see
+ *  `tyreLife` for the per-circuit figure), and `offset` the lap-time difference
+ *  from the medium. It is one mutable object so the calibration harness can
+ *  price alternative fits against the same races without a rebuild.
+ *
+ *  What the 2026 season supports, over 21,294 green race laps (22 races):
+ *
+ *  - The pooled dry slope is 0.047s a lap per unit of abrasion, against 0.051 for
+ *    these three figures as they were. Scaling the table to that level keeps the
+ *    ordering while moving the wear to where the season's laps put it.
+ *  - The split between compounds is not identifiable from race stints. Teams
+ *    choose the compound and the stint length together, so a soft that lasts is
+ *    a well-managed soft; the raw fit puts soft below hard, which is wrong and
+ *    is a selection effect. Qualifying pairs are clean but only 13 exist, and
+ *    they disagree with the race sample, so the known order and its proportions
+ *    stay as they were.
+ *  - Tyre life was too short. The fitted break in the age profile points long
+ *    (the soft's ran past the end of most stints), and pricing the season with
+ *    lives 20% longer matches the field's stop count in 14 of 22 races against
+ *    9 before, with a smaller total stop error (11.5 against 15.5). Every race
+ *    therefore gains a fifth of a life.
+ *  - The offsets cannot be measured from this data either: the same-car race
+ *    pairs say the soft is 0.19s slower than the medium at equal age, which is
+ *    a statement about who runs softs, not about the tyre.
+ *
+ *  The calibration's cost is in `mean |first pit|`, which rises from 8.1 to 11.0
+ *  laps: the model now expects one-stop races to stop later than they do. */
+export const DRY: Record<"soft" | "medium" | "hard", CompoundMeta> = {
+  soft: { label: "Soft", offset: -0.55, deg: 0.068, life: 23, code: "S" },
+  medium: { label: "Medium", offset: 0, deg: 0.044, life: 32, code: "M" },
+  hard: { label: "Hard", offset: 0.35, deg: 0.028, life: 43, code: "H" },
 };
+
+/** How the tyre clock moves with track temperature: the share of extra wear per
+ *  degree above 30°C, and how much steeper the fall is past the cliff. */
+export const TYRE_MODEL = { temperature: 0.013, cliff: 1.4 };
 
 const WET_META: CompoundMeta = { label: "Inter", offset: 0, deg: 0.09, life: 24, code: "I" };
 const FULL_WET: CompoundMeta = { label: "Wet", offset: 0, deg: 0.1, life: 26, code: "W" };
@@ -314,7 +348,8 @@ function lapTime(
 ): number {
   const info = meta(compound);
   const wet = compound === "inter" || compound === "wet";
-  const tempFactor = 1 + Math.max(-0.25, (trackTemp - 30) * (wet ? 0.004 : 0.013));
+  const tempFactor =
+    1 + Math.max(-0.25, (trackTemp - 30) * (wet ? 0.004 : TYRE_MODEL.temperature));
   const slope = info.deg * circuit.abrasion * tempFactor;
   const cliff = tyreLife(compound, circuit.abrasion);
   const age = Math.max(0, tyreAge);
@@ -322,7 +357,9 @@ function lapTime(
   const beyond = Math.max(0, age - cliff);
   // Past the cliff the tyre keeps falling away, but the loss flattens: no tyre loses
   // a second a lap forever. Cap the steep phase so long stints stay believable.
-  const cliffLoss = slope * 1.4 * Math.min(beyond, 10) + slope * 0.35 * Math.max(0, beyond - 10);
+  const cliffLoss =
+    slope * TYRE_MODEL.cliff * Math.min(beyond, 10) +
+    slope * 0.25 * Math.max(0, beyond - 10);
   return circuit.baseLap + compoundOffset(compound, rain) + slope * withinLife + cliffLoss;
 }
 
