@@ -1003,8 +1003,11 @@ export async function getRaceConditions(race: {
  * its race control and stints never enter the prior, so a replay cannot peek at
  * the yellow flags it is supposed to predict.
  *
- * Two earlier runnings is enough to move the safety-car odds off a hardcoded
- * table without averaging away the circuit's character.
+ * Not on any request path at the moment. Measured safety-car odds changed the
+ * forecast's probabilities but never its call, and the pit-lane figure it can
+ * offer is not a pit loss, so it was taken off the live sheet rather than left
+ * buying nothing. It is kept because the stop-count work needs the same
+ * earlier-runnings lookup with different arithmetic.
  */
 export async function getCircuitPrior(race: { date: string }): Promise<CircuitPrior | null> {
   try {

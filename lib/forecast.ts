@@ -1,7 +1,6 @@
 import { cached } from "@/lib/cache";
 import { saveForecast } from "@/lib/pre-race-log";
 import { getSeasonOverview } from "@/lib/f1";
-import { getCircuitPrior } from "@/lib/openf1";
 import { circuitForRace, forecastRace } from "@/lib/strategy-forecast";
 
 /**
@@ -10,17 +9,17 @@ import { circuitForRace, forecastRace } from "@/lib/strategy-forecast";
  */
 export async function getNextForecast() {
   return cached(
-    "forecast:next:v9",
+    "forecast:next:v10",
     10 * 60_000,
     async () => {
       const overview = await getSeasonOverview();
       const race = overview.nextRace ?? overview.schedule[overview.schedule.length - 1] ?? null;
       if (!race) throw new Error("No race on the calendar.");
 
-      // The live sheet is the one place the circuit prior is worth its cost: a
-      // single circuit, read from earlier runnings only, once per ten minutes.
-      const prior = await getCircuitPrior({ date: race.date }).catch(() => null);
-
+      // No circuit prior. Measured safety-car odds moved the probabilities but
+      // never the plan call, so they bought nothing on the sheet. The measured
+      // stint data is kept for scoring stop counts, which is the call that is
+      // actually wrong.
       const priced = forecastRace(
         circuitForRace({
           raceName: race.raceName,
@@ -30,7 +29,6 @@ export async function getNextForecast() {
           time: race.time,
           country: race.Circuit.Location.country,
         }),
-        prior,
       );
 
       // Freeze the call before the race. A failure here must not cost the
