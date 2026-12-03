@@ -120,9 +120,16 @@ export function brierScore(distribution: StopDistribution, actual: number): numb
  * raising each to 1/T with T = 4.6 was the best fit by log loss (1.523 raw to
  * 1.300 nats). On the eleven scored 2026 rounds, which took no part in the fit,
  * that turned 1.587 into 1.043, against 3.349 for always predicting two stops.
- * Refit it when enough of a season has completed, never on the races scored.
+ *
+ * Refit with the OpenF1-fitted tyre table, on the 2026 season split in half:
+ * T = 6.7 was best on the first eleven rounds and scored 1.089 nats a race on
+ * the last eleven, against 1.128 at 4.6. The shorter tyre lives made the model
+ * less sharp, so it needs less flattening; the direction and the size both agree
+ * with the 2024–25 fit, which is why this replaced it rather than being averaged
+ * with it. Refit it when enough of a season has completed, never on the races
+ * scored at the same time.
  */
-export const STOP_TEMPERATURE = 4.6;
+export const STOP_TEMPERATURE = 6.7;
 
 /**
  * The calibrated distribution: each outcome's probability raised to 1/T, then

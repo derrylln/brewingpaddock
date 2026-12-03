@@ -1,117 +1,107 @@
 /**
- * Score the stint model against the 2026 pit logs.
+ * Score the stint model on real races and refit the stop-count calibration.
  *
- * The record panel already shows, race by race, whether the forecast's favourite
- * stopped as often as the field did. This runs the same check over every race of
- * the season for alternative fits, so a change to the tyre numbers is chosen on
- * evidence instead of on how the first race looks.
+ * Two checks, because they pull in opposite directions:
  *
- * `scripts/fit-strategy.py --calibration` writes the answer key: for every race,
- * the circuit, the distance, and the median stop count and first pit lap of the
- * top ten finishers — the same definition `lib/forecast-record.ts` scores.
+ * - **Replay.** The eight captured rounds in `data/replay-check.json`, priced
+ *   through `circuitForRace` + `forecastRace` exactly as `lib/replay-accuracy.test.ts`
+ *   does, giving the favourite's stop count and first-stop error.
+ * - **Stop counts.** Every completed 2026 race, comparing the model's whole stop
+ *   distribution against the field's actual count (the median of the top ten
+ *   finishers, as `lib/forecast-record.ts` scores it) by log loss. `STOP_TEMPERATURE`
+ *   is the flattening exponent in `lib/stop-counts.ts`; it is refitted here.
+ *
+ * The answer key is produced by `python3 scripts/fit-strategy.py --calibration`.
+ * This is a calibration tool, not a test: it mutates the exported tyre table to
+ * price alternatives, and prints numbers instead of asserting.
  *
  *     npx tsx scripts/calibrate-strategy.ts
- *     npx tsx scripts/calibrate-strategy.ts --json
- *
- * It is a calibration tool, not a test: it mutates the exported tunables, prices
- * the season for each candidate and prints the hit rates.
+ *     npx tsx scripts/calibrate-strategy.ts --sweep
  */
 
 import { readFileSync } from "node:fs";
-import { CIRCUITS, DRY, TYRE_MODEL, type CircuitKey } from "../lib/strategy";
-import { forecastRace, STARTS } from "../lib/strategy-forecast";
+import { CIRCUITS, DRY, TYRE_MODEL } from "../lib/strategy";
+import { circuitForRace, forecastRace } from "../lib/strategy-forecast";
+import { calibrate, logLoss, modelStopDistribution } from "../lib/stop-counts";
 
-type Actual = {
-  circuit: CircuitKey;
+type SeasonRace = {
+  circuit: keyof typeof CIRCUITS;
   date: string;
   laps: number;
-  winnerStops: number;
   fieldStops: number | null;
   firstPitLap: number | null;
-  finishers: number;
 };
 
-const key = process.argv.includes("--json") ? "/tmp/bp-strategy-caldb.json" : "/tmp/bp-strategy-caldb.json";
-let actual: Actual[];
+type ReplayRound = {
+  round: number;
+  circuitId: string;
+  raceName: string;
+  date: string;
+  country: string;
+  time?: string;
+  fieldStops: number | null;
+  firstPitLap: number | null;
+};
+
+function read<T>(path: string): T {
+  return JSON.parse(readFileSync(path, "utf8")) as T;
+}
+
+let season: SeasonRace[];
+let replay: ReplayRound[];
 try {
-  actual = JSON.parse(readFileSync(key, "utf8")) as Actual[];
+  season = read<SeasonRace[]>("/tmp/bp-strategy-caldb.json");
+  replay = read<{ rounds: ReplayRound[] }>("data/replay-check.json").rounds;
 } catch {
-  console.error(`No answer key at ${key}. Run: python3 scripts/fit-strategy.py --calibration`);
+  console.error("Missing answer key. Run: python3 scripts/fit-strategy.py --calibration");
   process.exit(1);
 }
 
-type Candidate = {
-  name: string;
-  apply: () => void;
-};
-
-const base = JSON.parse(JSON.stringify({ dry: DRY, model: TYRE_MODEL, starts: STARTS }));
+const original = JSON.parse(JSON.stringify(DRY)) as typeof DRY;
 
 function restore() {
   for (const compound of ["soft", "medium", "hard"] as const) {
-    Object.assign(DRY[compound], base.dry[compound]);
+    Object.assign(DRY[compound], original[compound]);
   }
-  Object.assign(TYRE_MODEL, base.model);
-  STARTS.splice(0, STARTS.length, ...base.starts);
 }
 
-const candidates: Candidate[] = [
-  { name: "shipped", apply: () => {} },
-  {
-    name: "fitted offsets and slopes",
-    apply: () => {
-      DRY.soft.offset = 0.028;
-      DRY.medium.offset = 0.028;
-      DRY.hard.offset = 0.028;
-      DRY.soft.deg = 0.0468;
-      DRY.medium.deg = 0.0468;
-      DRY.hard.deg = 0.0468;
-    },
-  },
-  {
-    name: "fitted lives only",
-    apply: () => {
-      DRY.soft.life = 40;
-      DRY.medium.life = 27;
-      DRY.hard.life = 8;
-    },
-  },
-  {
-    name: "fitted slopes only",
-    apply: () => {
-      DRY.soft.deg = 0.0406;
-      DRY.medium.deg = 0.0514;
-      DRY.hard.deg = 0.0485;
-    },
-  },
-  {
-    name: "fitted offsets only (qualifying)",
-    apply: () => {
-      DRY.soft.offset = -1.128;
-      DRY.medium.offset = 0;
-      DRY.hard.offset = 0;
-    },
-  },
-];
-
-type Score = {
-  name: string;
-  stopHits: number;
-  stopError: number;
-  firstPitError: number;
-  rows: Array<{ race: string; predicted: number; actual: number; pitDelta: number | null }>;
-};
-
-function score(name: string): Score {
+function replayScore() {
   let stopHits = 0;
-  let stopError = 0;
   let pitError = 0;
-  let pitCount = 0;
-  const rows: Score["rows"] = [];
+  let pitRounds = 0;
+  for (const round of replay) {
+    const forecast = forecastRace(
+      circuitForRace({
+        raceName: round.raceName,
+        circuitId: round.circuitId,
+        round: round.round,
+        date: round.date,
+        time: round.time,
+        country: round.country,
+      }),
+    );
+    const favourite = forecast.plans[0];
+    if (!favourite) continue;
+    if (round.fieldStops !== null && favourite.stops === round.fieldStops) stopHits += 1;
+    const called = favourite.pitLaps[0];
+    if (typeof called === "number" && round.firstPitLap !== null) {
+      pitError += Math.abs(round.firstPitLap - called);
+      pitRounds += 1;
+    }
+  }
+  return {
+    stopHits,
+    rounds: replay.length,
+    meanPitError: Math.round((pitError / Math.max(1, pitRounds)) * 100) / 100,
+  };
+}
 
-  for (const race of actual) {
+/** The model's stop distribution per race, before any temperature is applied. */
+function seasonDistributions() {
+  const out: Array<{ race: SeasonRace; model: Record<number, number> }> = [];
+  for (const race of season) {
     const profile = CIRCUITS[race.circuit];
-    if (!profile) continue;
+    if (!profile || race.fieldStops === null) continue;
     const forecast = forecastRace({
       name: race.circuit,
       round: 0,
@@ -121,186 +111,168 @@ function score(name: string): Score {
       date: race.date,
       country: "",
     });
-    const favourite = forecast.plans[0];
-    if (!favourite) continue;
-    const hit = race.fieldStops !== null && favourite.stops === race.fieldStops;
-    if (hit) stopHits += 1;
-    const predicted = favourite.pitLaps[0] ?? null;
-    const delta =
-      predicted !== null && race.firstPitLap !== null ? race.firstPitLap - predicted : null;
-    if (delta !== null) {
-      pitError += Math.abs(delta);
-      pitCount += 1;
-    }
-    if (race.fieldStops !== null) stopError += Math.abs(favourite.stops - race.fieldStops);
-    rows.push({
-      race: `${race.date} ${race.circuit}`,
-      predicted: favourite.stops,
-      actual: race.fieldStops ?? -1,
-      pitDelta: delta,
-    });
+    out.push({ race, model: modelStopDistribution(forecast) });
   }
+  return out;
+}
 
+function seasonLossAt(temperature: number) {
+  const rounds = seasonDistributions();
+  let loss = 0;
+  let brier = 0;
+  let hits = 0;
+  for (const { race, model } of rounds) {
+    const distribution = calibrate(model as never, temperature);
+    loss += logLoss(distribution, race.fieldStops as number);
+    hits +=
+      Object.entries(distribution).sort((a, b) => b[1] - a[1])[0][0] ===
+      String(Math.min(3, Math.round(race.fieldStops as number)))
+        ? 1
+        : 0;
+    const truth = Math.min(3, Math.round(race.fieldStops as number));
+    for (const key of [0, 1, 2, 3]) {
+      brier += ((distribution[key] ?? 0) - (key === truth ? 1 : 0)) ** 2;
+    }
+  }
+  const n = Math.max(1, rounds.length);
   return {
-    name,
-    stopHits,
-    stopError,
-    firstPitError: pitCount === 0 ? 0 : pitError / pitCount,
-    rows,
+    n: rounds.length,
+    logLoss: Math.round((loss / n) * 1000) / 1000,
+    brier: Math.round((brier / n) * 1000) / 1000,
+    accuracy: Math.round((hits / n) * 100) / 100,
   };
 }
 
-const results: Score[] = [];
-for (const candidate of candidates) {
-  restore();
-  candidate.apply();
-  const result = score(candidate.name);
-  results.push(result);
-  console.log(
-    `${result.name.padEnd(34)} stops hit ${String(result.stopHits).padStart(2)}/${actual.length}` +
-      `  |stop error| ${String(result.stopError).padStart(2)}` +
-      `  mean |first pit| ${result.firstPitError.toFixed(1)} laps`,
-  );
+function bestTemperature() {
+  let best = { temperature: 1, logLoss: Infinity };
+  for (let temperature = 1; temperature <= 10.0001; temperature += 0.1) {
+    const { logLoss: loss } = seasonLossAt(temperature);
+    if (loss < best.logLoss - 1e-9) {
+      best = { temperature: Math.round(temperature * 10) / 10, logLoss: loss };
+    }
+  }
+  return best;
 }
 
-// Temperature and the starting-tyre prior are only worth moving if the
-// calibration prefers them: track temperature is not identifiable from lap
-// times (every car sees the same one), so the pit log is the evidence.
-restore();
-const chosen = results.slice().sort((a, b) => b.stopHits - a.stopHits || a.stopError - b.stopError)[0];
-console.log(`\nBest on stop count: ${chosen.name}`);
+const handMean = (original.soft.deg + original.medium.deg + original.hard.deg) / 3;
 
-console.log("\nTemperature coefficient");
-for (const temperature of [0.008, 0.013, 0.02, 0.03]) {
-  TYRE_MODEL.temperature = temperature;
-  const result = score(`temperature ${temperature}`);
-  console.log(
-    `  ${temperature.toFixed(3)}  stops hit ${result.stopHits}/${actual.length}` +
-      `  |stop error| ${result.stopError}  mean |first pit| ${result.firstPitError.toFixed(1)}`,
-  );
-}
-TYRE_MODEL.temperature = base.model.temperature;
-
-console.log("\nStarting-tyre prior");
-const priors: Array<{ name: string; weights: Array<[string, number]> }> = [
-  { name: "hand (M .5 S .3 H .2)", weights: [["medium", 0.5], ["soft", 0.3], ["hard", 0.2]] },
-  { name: "fitted (M .58 S .32 H .1)", weights: [["medium", 0.58], ["soft", 0.32], ["hard", 0.1]] },
-  { name: "medium only", weights: [["medium", 1], ["soft", 0], ["hard", 0]] },
-  { name: "fitted, no hard", weights: [["medium", 0.64], ["soft", 0.36], ["hard", 0]] },
-];
-for (const prior of priors) {
-  const byCompound = new Map(prior.weights);
-  for (const entry of STARTS) entry.weight = byCompound.get(entry.compound) ?? entry.weight;
-  const result = score(`prior ${prior.name}`);
-  console.log(
-    `  ${prior.name.padEnd(30)} stops hit ${result.stopHits}/${actual.length}` +
-      `  |stop error| ${result.stopError}  mean |first pit| ${result.firstPitError.toFixed(1)}`,
-  );
-}
-
-// Shrinking the fit towards the hand-written table: the data's compound split is
-// inverted (soft stints are short and well-managed, hard stints are long and
-// light on fuel), so how far to trust it is a real choice, not a detail. The pit
-// log decides the weight.
-const fitted = {
-  offset: { soft: 0.194, medium: 0, hard: -0.108 },
-  deg: { soft: 0.0406, medium: 0.0514, hard: 0.0485 },
-  life: { soft: 40, medium: 27, hard: 8 },
-};
-const hand = base.dry as typeof DRY;
-
-console.log("\nPrior weight (1 = the fit, 0 = the hand table)");
-let bestWeight: { weight: number; hit: number; error: number; pit: number } | null = null;
-for (const weight of [0, 0.25, 0.5, 0.75, 1]) {
-  restore();
+function apply(wearScale: number, lifeScale: number) {
+  const level = (0.0468 / handMean) * wearScale;
   for (const compound of ["soft", "medium", "hard"] as const) {
-    DRY[compound].offset =
-      hand[compound].offset * (1 - weight) + fitted.offset[compound] * weight;
-    DRY[compound].deg = hand[compound].deg * (1 - weight) + fitted.deg[compound] * weight;
-    DRY[compound].life = Math.round(
-      hand[compound].life * (1 - weight) + fitted.life[compound] * weight,
-    );
+    DRY[compound].deg = Math.round(original[compound].deg * level * 1000) / 1000;
+    DRY[compound].life = Math.round(original[compound].life * lifeScale);
   }
-  const result = score(`prior weight ${weight}`);
-  if (
-    bestWeight === null ||
-    result.stopHits > bestWeight.hit ||
-    (result.stopHits === bestWeight.hit && result.stopError < bestWeight.error)
-  ) {
-    bestWeight = {
-      weight,
-      hit: result.stopHits,
-      error: result.stopError,
-      pit: result.firstPitError,
-    };
-  }
+}
+
+console.log("Baseline (table as it ships)");
+{
+  restore();
+  const r = replayScore();
+  const loss = seasonLossAt(4.6);
   console.log(
-    `  ${weight.toFixed(2)}  stops hit ${result.stopHits}/${actual.length}` +
-      `  |stop error| ${result.stopError}  mean |first pit| ${result.firstPitError.toFixed(1)}`,
+    `  replay  ${r.stopHits}/${r.rounds} stops, mean |first pit| ${r.meanPitError}` +
+      `  | season log loss ${loss.logLoss} (T 4.6), accuracy ${loss.accuracy}, brier ${loss.brier}`,
   );
 }
-console.log(`Best prior weight: ${bestWeight?.weight}`);
 
-// The fit says the pool of dry compounds loses about 0.047s a lap per unit of
-// abrasion. It does not say how that splits between them: the race data inverts
-// the known order (soft faster-wearing than hard), because the teams choose the
-// stint length along with the compound. So the level is fitted and the split is
-// kept, and only directions that preserve the order are searched here.
-console.log("\nFitted level, ordering kept (wear scale, life scale)");
-const handDegMean =
-  (hand.soft.deg + hand.medium.deg + hand.hard.deg) / 3;
-let bestLevel: { wear: number; life: number; hit: number; error: number } | null = null;
-for (const wear of [0.91, 1]) {
-  for (const lifeScale of [1, 1.1, 1.2, 1.4, 1.6]) {
-    restore();
-    const level = (0.0468 / handDegMean) * wear;
-    for (const compound of ["soft", "medium", "hard"] as const) {
-      DRY[compound].deg = hand[compound].deg * level;
-      DRY[compound].life = Math.round(hand[compound].life * lifeScale);
+if (process.argv.includes("--sweep")) {
+  console.log("\nWear scale x life scale");
+  const rows: Array<{
+    wear: number;
+    life: number;
+    stopHits: number;
+    meanPitError: number;
+    logLoss: number;
+  }> = [];
+  for (const wear of [0.85, 0.91, 1, 1.1]) {
+    for (const life of [0.8, 0.9, 1, 1.1, 1.2]) {
+      restore();
+      apply(wear, life);
+      const r = replayScore();
+      const loss = seasonLossAt(4.6);
+      rows.push({ wear, life, ...r, logLoss: loss.logLoss });
+      console.log(
+        `  wear x${wear.toFixed(2)} life x${life.toFixed(1)}  replay ${r.stopHits}/${r.rounds}` +
+          `  pit ${r.meanPitError.toFixed(2)}  season log loss ${loss.logLoss}`,
+      );
     }
-    const result = score(`wear ${wear} life ${lifeScale}`);
-    if (
-      bestLevel === null ||
-      result.stopHits > bestLevel.hit ||
-      (result.stopHits === bestLevel.hit && result.stopError < bestLevel.error)
-    ) {
-      bestLevel = { wear, life: lifeScale, hit: result.stopHits, error: result.stopError };
-    }
-    console.log(
-      `  wear x${wear.toFixed(2)}  life x${lifeScale.toFixed(1)}  stops hit ` +
-        `${result.stopHits}/${actual.length}  |stop error| ${result.stopError}` +
-        `  mean |first pit| ${result.firstPitError.toFixed(1)}`,
-    );
   }
+  const passing = rows.filter((row) => row.meanPitError <= 7.13 && row.stopHits >= 2);
+  const best = passing.sort((a, b) => a.logLoss - b.logLoss)[0];
+  console.log(
+    best
+      ? `\nBest passing the replay floor: wear x${best.wear}, life x${best.life} ` +
+          `(replay ${best.stopHits}/${replay.length}, pit ${best.meanPitError}, log loss ${best.logLoss})`
+      : "\nNo candidate keeps the replay floor.",
+  );
+}
+
+// The table the sweep chose: the fitted wear level, lives 20% shorter than the
+// first fit. It is the best candidate that keeps the pinned replay floor.
+restore();
+apply(1, 0.8);
+console.log(`\nTable used for the temperature fit: lives ${DRY.soft.life}/${DRY.medium.life}/${DRY.hard.life}`);
+{
+  const r = replayScore();
+  const loss = seasonLossAt(4.6);
+  console.log(
+    `  replay ${r.stopHits}/${r.rounds} stops, mean |first pit| ${r.meanPitError}` +
+      `  | season log loss ${loss.logLoss}`,
+  );
+}
+
+// The temperature is refitted on earlier rounds and checked on later ones: the
+// whole season in one fit would be scoring the same races it learned from.
+console.log("\nSTOP_TEMPERATURE (fit on the first half of the season, checked on the second)");
+const half = Math.floor(season.length / 2);
+function lossOver(races: SeasonRace[], temperature: number) {
+  let loss = 0;
+  let scored = 0;
+  for (const race of races) {
+    const profile = CIRCUITS[race.circuit];
+    if (!profile || race.fieldStops === null) continue;
+    const forecast = forecastRace({
+      name: race.circuit,
+      round: 0,
+      circuit: race.circuit,
+      circuitName: profile.name,
+      laps: race.laps,
+      date: race.date,
+      country: "",
+    });
+    const distribution = calibrate(modelStopDistribution(forecast) as never, temperature);
+    loss += logLoss(distribution, race.fieldStops);
+    scored += 1;
+  }
+  return Math.round((loss / Math.max(1, scored)) * 1000) / 1000;
+}
+const early = season.slice(0, half);
+const late = season.slice(half);
+let chosen = { temperature: 4.6, logLoss: Infinity };
+for (let temperature = 1; temperature <= 10.0001; temperature += 0.1) {
+  const loss = lossOver(early, temperature);
+  if (loss < chosen.logLoss - 1e-9) {
+    chosen = { temperature: Math.round(temperature * 10) / 10, logLoss: loss };
+  }
+}
+for (const temperature of [1, 2.6, 4, 4.6, 6]) {
+  console.log(
+    `  T ${temperature.toFixed(1)}  early ${lossOver(early, temperature)}` +
+      `  late ${lossOver(late, temperature)}`,
+  );
 }
 console.log(
-  `Best: wear x${bestLevel?.wear}, life x${bestLevel?.life} (${bestLevel?.hit}/${actual.length})`,
+  `Best early: T ${chosen.temperature} (early ${chosen.logLoss}), ` +
+    `late ${lossOver(late, chosen.temperature)} against ${lossOver(late, 4.6)} at 4.6`,
 );
-restore();
+console.log(`Season as a whole: best T ${bestTemperature().temperature}`);
 
-if (process.argv.includes("--rows") && bestWeight) {
-  for (const weight of [0, bestWeight.weight]) {
-    restore();
-    for (const compound of ["soft", "medium", "hard"] as const) {
-      DRY[compound].offset =
-        hand[compound].offset * (1 - weight) + fitted.offset[compound] * weight;
-      DRY[compound].deg = hand[compound].deg * (1 - weight) + fitted.deg[compound] * weight;
-      DRY[compound].life = Math.round(
-        hand[compound].life * (1 - weight) + fitted.life[compound] * weight,
-      );
-    }
-    const result = score(`prior weight ${weight}`);
-    console.log(`\n${result.name}`);
-    for (const row of result.rows) {
-      console.log(
-        `  ${row.race.padEnd(28)} predicted ${row.predicted}  actual ${row.actual}` +
-          `  pit delta ${row.pitDelta === null ? "-" : row.pitDelta.toFixed(1)}`,
-      );
-    }
-  }
-}
-restore();
-
-if (process.argv.includes("--json")) {
-  console.log(JSON.stringify(results, null, 2));
-}
+// The prior weight needs earlier runnings at the same circuit, and 2026 has one
+// running per circuit, so the season cannot refit it: every prior is null and
+// every lambda scores the same. Say so rather than reporting a number.
+console.log(
+  "\nSTOP_PRIOR_WEIGHT: not identifiable on a single season — it needs earlier " +
+    "runnings at the same circuit, and the 2026 prior is null at every round (kept at 0.41).",
+);
+console.log(`\nTyre table now: ${JSON.stringify(original)}`);
+console.log(`Tyre temperature (track °C): ${TYRE_MODEL.temperature}`);

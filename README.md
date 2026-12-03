@@ -115,7 +115,7 @@ The weights are set by late-race conditions, not a flat average
   corrected abrasion unlocks the shapes on its own.
 - **Tyre life scales with abrasion, not just the rate of loss.** `tyreLife` in
   `lib/strategy.ts` divides the base life by the circuit's abrasion, so a soft
-  lasts 38 laps at Monaco and 16 at Lusail, and the total drop at the cliff stays
+  lasts 30 laps at Monaco and 13 at Lusail, and the total drop at the cliff stays
   the same while the clock moves. The cliff check covers every stint, not only
   the last one, so an over-long opening stint is priced instead of passing as
   low risk. The forecast lists the three lives it used in its assumptions.
@@ -148,15 +148,23 @@ What the season supports, and what it does not:
   stint length together, so a soft that lasts is a well-managed soft, and the raw
   per-compound fit puts the soft below the hard. The 13 clean qualifying pairs
   are too few to overrule it.
-- **Tyre life was too short.** Lives 20% longer match the field's stop count in
-  13 of 22 races against 9 before, with a smaller total stop error (12.5 against
-  15.5). The cost is `mean |first pit|`, which rises from 8.1 to 10.7 laps: the
-  model now expects one-stop races to stop later than they do.
+- **Tyre life is close to where it was.** Longer lives match more of the field's
+  stop counts, but they push the called first stop later, and the pinned replay
+  floor in `lib/replay-accuracy.test.ts` rejects that trade. The table that keeps
+  the replay's mean window error at 6.6 laps prices the season's stop counts at
+  1.106 nats a race, against 1.256 for the longer fit.
 - The **starting-tyre prior** is counted, not assumed: 58% medium, 32% soft, 10%
   hard across 449 starts.
-- The **temperature coefficient stays at 0.013**. It cannot be identified from
-  lap times — every car sees the same track temperature on a given lap — and the
-  pit log has no preference between 0.008 and 0.013; 0.02 and above are worse.
+- The **track-temperature coefficient stays at 0.013**. It cannot be identified
+  from lap times — every car sees the same track temperature on a given lap — and
+  the stop-count calibration neither prefers nor rejects a smaller value.
+
+`calibrate-strategy.ts` also refits `STOP_TEMPERATURE` in `lib/stop-counts.ts`,
+the exponent that flattens the model's stop-count distribution. With the new tyre
+table it is 6.7: best on the first half of the season and 1.089 nats a race on the
+second half, against 1.128 at the old 4.6. `STOP_PRIOR_WEIGHT` is left alone — it
+needs earlier runnings at the same circuit, and 2026 has one running per circuit,
+so every prior is null and the season cannot refit it.
 
 The scripts cache OpenF1 responses under `/tmp/bp-openf1`, so a second run is
 free, and neither is part of the build.

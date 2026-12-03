@@ -274,21 +274,21 @@ type CompoundMeta = { label: string; offset: number; deg: number; life: number; 
  *    is a selection effect. Qualifying pairs are clean but only 13 exist, and
  *    they disagree with the race sample, so the known order and its proportions
  *    stay as they were.
- *  - Tyre life was too short. The fitted break in the age profile points long
- *    (the soft's ran past the end of most stints), and pricing the season with
- *    lives 20% longer matches the field's stop count in 14 of 22 races against
- *    9 before, with a smaller total stop error (11.5 against 15.5). Every race
- *    therefore gains a fifth of a life.
+ *  - Tyre life stays close to where it was. Longer lives match more of the
+ *    field's stop counts, but they push the called first stop later, and the
+ *    replay's window floor rejected that trade: the table that keeps replay's
+ *    mean error at 6.6 laps has lives about a fifth shorter than the first fit,
+ *    and prices the season's stop counts at 1.106 nats a race against 1.256.
  *  - The offsets cannot be measured from this data either: the same-car race
  *    pairs say the soft is 0.19s slower than the medium at equal age, which is
  *    a statement about who runs softs, not about the tyre.
  *
- *  The calibration's cost is in `mean |first pit|`, which rises from 8.1 to 11.0
- *  laps: the model now expects one-stop races to stop later than they do. */
+ *  `scripts/calibrate-strategy.ts --sweep` re-runs the whole search, including
+ *  the replay floor, so these numbers are reproducible rather than asserted. */
 export const DRY: Record<"soft" | "medium" | "hard", CompoundMeta> = {
-  soft: { label: "Soft", offset: -0.55, deg: 0.068, life: 23, code: "S" },
-  medium: { label: "Medium", offset: 0, deg: 0.044, life: 32, code: "M" },
-  hard: { label: "Hard", offset: 0.35, deg: 0.028, life: 43, code: "H" },
+  soft: { label: "Soft", offset: -0.55, deg: 0.068, life: 18, code: "S" },
+  medium: { label: "Medium", offset: 0, deg: 0.044, life: 26, code: "M" },
+  hard: { label: "Hard", offset: 0.35, deg: 0.028, life: 34, code: "H" },
 };
 
 /** How the tyre clock moves with track temperature: the share of extra wear per
