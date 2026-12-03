@@ -82,12 +82,20 @@ export default function ForecastRecordPanel({ locked = false }: { locked?: boole
               <strong className="mono">
                 {record.stopsHits}/{record.scored}
               </strong>
+              <span className="mono record-dim">
+                always one stop {record.baselines.oneStopHits}/{record.scored}
+              </span>
             </div>
             <div>
               <span className="mono label">Pit window error</span>
               <strong className="mono">
                 {record.meanPitError === null ? "—" : `±${record.meanPitError.toFixed(1)} laps`}
               </strong>
+              <span className="mono record-dim">
+                {record.baselines.medianPitLap === null || record.baselines.medianPitError === null
+                  ? "no constant baseline"
+                  : `always pit L${record.baselines.medianPitLap} ±${record.baselines.medianPitError.toFixed(1)}`}
+              </span>
             </div>
             <div>
               <span className="mono label">Calls saved pre-race</span>
@@ -101,7 +109,8 @@ export default function ForecastRecordPanel({ locked = false }: { locked?: boole
 
       <p className="record-legend">
         <strong>saved</strong> was written down before that race and cannot change;{" "}
-        <strong>replay</strong> is today&apos;s model rerun on a past race.
+        <strong>replay</strong> is today&apos;s model rerun on a past race. The line under each total
+        is a flat guess on the same rounds, so the model has something to beat.
       </p>
 
       {record.locked ? (

@@ -56,12 +56,20 @@ function StrategistProof({ record }: { record: ForecastRecord }) {
           <strong className="mono">
             {record.stopsHits}/{record.scored}
           </strong>
+          <span className="mono record-dim">
+            always one stop {record.baselines.oneStopHits}/{record.scored}
+          </span>
         </div>
         <div>
           <span className="mono label">Pit window error</span>
           <strong className="mono">
             {record.meanPitError === null ? "—" : `±${record.meanPitError.toFixed(1)} laps`}
           </strong>
+          <span className="mono record-dim">
+            {record.baselines.medianPitLap === null || record.baselines.medianPitError === null
+              ? "no constant baseline"
+              : `always pit L${record.baselines.medianPitLap} ±${record.baselines.medianPitError.toFixed(1)}`}
+          </span>
         </div>
         <div>
           <span className="mono label">Calls saved pre-race</span>

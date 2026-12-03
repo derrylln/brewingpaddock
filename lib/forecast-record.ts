@@ -85,6 +85,17 @@ export type ForecastRecord = {
   replayed: number;
   stopsHits: number;
   meanPitError: number | null;
+  /**
+   * What a flat guess scores on the same rounds, so the model's figures can be
+   * read against something. Both are computed from the scored rows, never
+   * hard-coded: the one-stop guess counts rounds whose field median is one stop,
+   * and the lap guess uses the season's own median first stop.
+   */
+  baselines: {
+    oneStopHits: number;
+    medianPitLap: number | null;
+    medianPitError: number | null;
+  };
   /** The next race's frozen call, waiting on the flag; its plan only for pass holders. */
   locked: HeldCall | null;
   note: string;
@@ -143,7 +154,7 @@ function replayCall(season: number, race: Race): Promise<PredictedCall | null> {
 }
 
 export function getForecastRecord(): Promise<ForecastRecord> {
-  return cached("forecast:record:v5", 30 * 60_000, async () => {
+  return cached("forecast:record:v6", 30 * 60_000, async () => {
     const season = await resolveSeason();
     const [schedule, log] = await Promise.all([getSchedule(season), readForecastLog(season)]);
 
@@ -265,6 +276,22 @@ export function getForecastRecord(): Promise<ForecastRecord> {
       .filter((delta): delta is number => delta !== null);
     const saved = scoredRows.filter((row) => row.predicted.source === "saved").length;
 
+    // The baselines are scored on exactly the rounds the model was scored on, so
+    // the comparison is like for like.
+    const stopRows = scoredRows.filter((row) => row.actual.fieldStops !== null);
+    const firstLaps = scoredRows
+      .map((row) => row.actual.firstPitLap)
+      .filter((lap): lap is number => lap !== null);
+    const medianPitLap = median(firstLaps);
+    const medianPitError =
+      medianPitLap === null
+        ? null
+        : Math.round(
+            (firstLaps.reduce((sum, lap) => sum + Math.abs(lap - medianPitLap), 0) /
+              firstLaps.length) *
+              10,
+          ) / 10;
+
     return {
       season,
       rows: scoredRows,
@@ -277,6 +304,11 @@ export function getForecastRecord(): Promise<ForecastRecord> {
           ? null
           : Math.round((deltas.reduce((sum, delta) => sum + Math.abs(delta), 0) / deltas.length) * 10) /
             10,
+      baselines: {
+        oneStopHits: stopRows.filter((row) => row.actual.fieldStops === 1).length,
+        medianPitLap,
+        medianPitError,
+      },
       locked,
       note: "Rounds forecast before the race are frozen: the call saved that week stands even after the model is retuned, and is marked saved. Rounds from before the log existed — or where nobody opened the forecast before the flag — are rerun with today's model and marked replay. Actual stop counts come from the official pit-stop log; the field figure is the median of the top ten finishers.",
     };

@@ -199,7 +199,10 @@ Below the forecast is the **track record** (`GET /api/strategy/record`,
 official pit-stop log — the winner's stop count, the median stop count and
 first-stop lap of the top ten, and whether the favourite's shape matched. The
 season is scored whole rather than as a recent window, so the headline figures
-are the full record and not only its best recent run.
+are the full record and not only its best recent run. Next to each total sits a
+baseline scored on the same rounds — always calling one stop, and always calling
+the season's median first-stop lap — so the record says whether the model beats
+a flat guess rather than only how often it is right.
 
 The forecast is **frozen before the race**. The first time the next race's
 forecast is built before the lights go out, `lib/pre-race-log.ts` writes it to
