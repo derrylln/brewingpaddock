@@ -90,9 +90,6 @@ export type ForecastRecord = {
   note: string;
 };
 
-/** Recent rounds only: enough to see a pattern, cheap enough to rebuild. */
-const WINDOW = 8;
-
 function median(values: number[]): number | null {
   if (values.length === 0) return null;
   const sorted = [...values].sort((a, b) => a - b);
@@ -146,13 +143,15 @@ function replayCall(season: number, race: Race): Promise<PredictedCall | null> {
 }
 
 export function getForecastRecord(): Promise<ForecastRecord> {
-  return cached("forecast:record:v4", 30 * 60_000, async () => {
+  return cached("forecast:record:v5", 30 * 60_000, async () => {
     const season = await resolveSeason();
     const [schedule, log] = await Promise.all([getSchedule(season), readForecastLog(season)]);
 
     // Completion is the scheduled start plus a race window, not the calendar
-    // date: a race that has already run still counts on its own date.
-    const completed = schedule.filter((race) => raceFinished(race)).slice(-WINDOW);
+    // date: a race that has already run still counts on its own date. The whole
+    // season is scored, not a recent window: a fuller record is the point, and
+    // the snapshot keeps almost every round local.
+    const completed = schedule.filter((race) => raceFinished(race));
 
     // The snapshot already carries every result and pit log it covers, so trust it
     // for those rounds and go live only for rounds that happened since.

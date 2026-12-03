@@ -7,7 +7,7 @@ import { LIMITS, guard, withGuardHeaders } from "@/lib/rate-limit";
  * The forecast versus the pit log. Frozen calls are read from the forecast log;
  * older rounds are replayed. Cached half an hour, and the build itself now reads
  * the bundled snapshot and fan-outs the live pit logs instead of walking them
- * one at a time, so the first visitor after a deploy does not wait on eight
+ * one at a time, so the first visitor after a deploy does not wait on
  * sequential upstream calls.
  */
 export async function GET(request: Request) {

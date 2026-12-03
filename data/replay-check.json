@@ -1,6 +1,6 @@
 {
   "season": 2026,
-  "note": "Completed rounds with an official pit log, captured from the live record. The replay-accuracy test scores the current model on these; keep this list fixed so a retune is measured against the same races.",
+  "note": "Every completed 2026 round with an official pit log, captured from the live record. The replay-accuracy test scores the current model on these; keep this list fixed so a retune is measured against the same races, and add a round only once it has run.",
   "rounds": [
     {
       "round": 22,
@@ -81,6 +81,146 @@
       "time": "11:00:00Z",
       "fieldStops": 2,
       "firstPitLap": 31
+    },
+    {
+      "round": 14,
+      "circuitId": "madring",
+      "raceName": "Spanish Grand Prix",
+      "date": "2026-09-13",
+      "country": "Spain",
+      "time": "13:00:00Z",
+      "fieldStops": 1,
+      "firstPitLap": 14
+    },
+    {
+      "round": 13,
+      "circuitId": "monza",
+      "raceName": "Italian Grand Prix",
+      "date": "2026-09-06",
+      "country": "Italy",
+      "time": "13:00:00Z",
+      "fieldStops": 1,
+      "firstPitLap": 3
+    },
+    {
+      "round": 12,
+      "circuitId": "zandvoort",
+      "raceName": "Dutch Grand Prix",
+      "date": "2026-08-23",
+      "country": "Netherlands",
+      "time": "13:00:00Z",
+      "fieldStops": 3,
+      "firstPitLap": 2
+    },
+    {
+      "round": 11,
+      "circuitId": "hungaroring",
+      "raceName": "Hungarian Grand Prix",
+      "date": "2026-07-26",
+      "country": "Hungary",
+      "time": "13:00:00Z",
+      "fieldStops": 2,
+      "firstPitLap": 19
+    },
+    {
+      "round": 10,
+      "circuitId": "spa",
+      "raceName": "Belgian Grand Prix",
+      "date": "2026-07-19",
+      "country": "Belgium",
+      "time": "13:00:00Z",
+      "fieldStops": 1,
+      "firstPitLap": 19
+    },
+    {
+      "round": 9,
+      "circuitId": "silverstone",
+      "raceName": "British Grand Prix",
+      "date": "2026-07-05",
+      "country": "UK",
+      "time": "14:00:00Z",
+      "fieldStops": 2,
+      "firstPitLap": 24
+    },
+    {
+      "round": 8,
+      "circuitId": "red_bull_ring",
+      "raceName": "Austrian Grand Prix",
+      "date": "2026-06-28",
+      "country": "Austria",
+      "time": "13:00:00Z",
+      "fieldStops": 2,
+      "firstPitLap": 19
+    },
+    {
+      "round": 7,
+      "circuitId": "catalunya",
+      "raceName": "Barcelona Grand Prix",
+      "date": "2026-06-14",
+      "country": "Spain",
+      "time": "13:00:00Z",
+      "fieldStops": 2,
+      "firstPitLap": 13
+    },
+    {
+      "round": 6,
+      "circuitId": "monaco",
+      "raceName": "Monaco Grand Prix",
+      "date": "2026-06-07",
+      "country": "Monaco",
+      "time": "13:00:00Z",
+      "fieldStops": 5,
+      "firstPitLap": 40
+    },
+    {
+      "round": 5,
+      "circuitId": "villeneuve",
+      "raceName": "Canadian Grand Prix",
+      "date": "2026-05-24",
+      "country": "Canada",
+      "time": "20:00:00Z",
+      "fieldStops": 1,
+      "firstPitLap": 31
+    },
+    {
+      "round": 4,
+      "circuitId": "miami",
+      "raceName": "Miami Grand Prix",
+      "date": "2026-05-03",
+      "country": "USA",
+      "time": "20:00:00Z",
+      "fieldStops": 1,
+      "firstPitLap": 27
+    },
+    {
+      "round": 3,
+      "circuitId": "suzuka",
+      "raceName": "Japanese Grand Prix",
+      "date": "2026-03-29",
+      "country": "Japan",
+      "time": "05:00:00Z",
+      "fieldStops": 1,
+      "firstPitLap": 22
+    },
+    {
+      "round": 2,
+      "circuitId": "shanghai",
+      "raceName": "Chinese Grand Prix",
+      "date": "2026-03-15",
+      "country": "China",
+      "time": "07:00:00Z",
+      "fieldStops": 1,
+      "firstPitLap": 10
+    },
+    {
+      "round": 1,
+      "circuitId": "albert_park",
+      "raceName": "Australian Grand Prix",
+      "date": "2026-03-08",
+      "country": "Australia",
+      "time": "04:00:00Z",
+      "fieldStops": 1,
+      "firstPitLap": 18
     }
   ]
 }

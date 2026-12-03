@@ -5,18 +5,19 @@ import { circuitForRace, forecastRace } from "@/lib/strategy-forecast";
 /**
  * The model's replay accuracy, pinned.
  *
- * These eight rounds are real ones with an official pit log, captured from the
- * live record (`data/replay-check.json`). The test reruns today's model on the
- * data of the time and scores the favourite against what the field actually
- * did: the stop count, and how close the called first stop was to the median
- * first stop of the top ten.
+ * These are every completed round of the 2026 season with an official pit log,
+ * captured from the live record (`data/replay-check.json`). The test reruns
+ * today's model on the data of the time and scores the favourite against what
+ * the field actually did: the stop count, and how close the called first stop
+ * was to the median first stop of the top ten.
  *
- * The floors are the numbers the model produced when this test was added —
- * 2 of 8 stop counts and a 7.1-lap mean window error — raised once, after the
- * soft tyre's offset and the stop-count disruption term were fitted: the same
- * eight races now give 4 of 8 and a 6.75-lap mean error. They stay loose around
- * the current numbers, because eight races cannot measure a small change, but a
- * retune that makes the calls worse should not be able to land quietly.
+ * The floors are the numbers the model produced when the set was widened from
+ * the eight rounds the test started with to the whole season: 14 of 22 stop
+ * counts and an 8.6-lap mean window error. The window looks worse than the
+ * eight-round figure (4 of 8 and 6.4 laps) because the season includes the
+ * races a clean plan cannot explain: Monaco ran a five-stop median, Zandvoort's
+ * field stopped on lap 2, Monza on lap 3. The wider set is the honest number,
+ * and 22 races hold a small change better than eight did.
  *
  * If a change is meant to improve the model, raise these floors only after the
  * new numbers are measured, never to make a failing build green.
@@ -37,9 +38,9 @@ const ROUNDS = (replayCheck as { rounds: Round[] }).rounds;
 
 const FLOOR = {
   /** Stop counts the favourite must get exactly right. */
-  stopHits: 4,
+  stopHits: 14,
   /** Mean absolute error, in laps, between the called and actual first stop. */
-  meanPitError: 6.9,
+  meanPitError: 8.7,
 };
 
 function score() {
@@ -78,8 +79,8 @@ function score() {
 }
 
 describe("replay accuracy on the recorded rounds", () => {
-  it("scores every captured round", () => {
-    expect(ROUNDS.length).toBe(8);
+  it("scores every completed round", () => {
+    expect(ROUNDS.length).toBe(22);
   });
 
   it("keeps at least the stop-call accuracy it shipped with", () => {

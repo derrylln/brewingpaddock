@@ -71,7 +71,7 @@ export default function ForecastRecordPanel({ locked = false }: { locked?: boole
           <p className="mono kicker-red">Track record</p>
           <h2 className="record-title">Did the call hold up?</h2>
           <p className="mono record-sub">
-            {record.season} · last {record.scored} completed rounds · {record.saved} saved,{" "}
+            {record.season} · {record.scored} completed rounds · {record.saved} saved,{" "}
             {record.replayed} replay
           </p>
         </div>

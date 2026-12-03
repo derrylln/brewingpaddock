@@ -3,7 +3,7 @@
  *
  * Two checks, because they pull in opposite directions:
  *
- * - **Replay.** The eight captured rounds in `data/replay-check.json`, priced
+ * - **Replay.** Every completed 2026 round in `data/replay-check.json`, priced
  *   through `circuitForRace` + `forecastRace` exactly as `lib/replay-accuracy.test.ts`
  *   does, giving the favourite's stop count and first-stop error.
  * - **Stop counts.** Every completed 2026 race, comparing the model's whole stop

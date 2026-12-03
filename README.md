@@ -106,8 +106,10 @@ The weights are set by late-race conditions, not a flat average
   that stopped early paid for the 10–20 seconds it spent back down the road in
   clean air, while a plan that stayed out paid nothing. Deleting the charge
   brought the called first stop closer to the field on every set it was scored
-  on — replay mean error 6.75 → 6.38 laps, 2025 9.74 → 8.40, 2024 11.69 → 11.07
-  — with the stop-count calls unchanged. What an early stop really buys is
+  on — replay mean error 6.75 → 6.38 laps on the eight rounds the replay then
+  covered, 2025 9.74 → 8.40, 2024 11.69 → 11.07 — with the stop-count calls
+  unchanged. The replay now covers every completed 2026 round, and reads ±8.6
+  laps over 22. What an early stop really buys is
   fresh-tyre lap time against the pit loss, which the stint model already
   prices; a traffic term needs the gaps to the cars around the plan, which this
   model does not carry.
@@ -159,7 +161,7 @@ What the season supports, and what it does not:
 - **Tyre life is close to where it was.** Longer lives match more of the field's
   stop counts, but they push the called first stop later, and the pinned replay
   floor in `lib/replay-accuracy.test.ts` rejects that trade. The shipped table
-  keeps the replay's mean window error at 6.75 laps.
+  keeps the whole-season replay's mean window error at 8.6 laps over 22 rounds.
 - The **soft's offset is the one number set by the plans, not the laps.** The
   same-car race pairs say the soft is 0.19s slower than the medium at equal age,
   which is a statement about who runs softs. At the old 0.55s advantage the soft
@@ -193,9 +195,11 @@ The scripts cache OpenF1 responses under `/tmp/bp-openf1`, so a second run is
 free, and neither is part of the build.
 
 Below the forecast is the **track record** (`GET /api/strategy/record`,
-`lib/forecast-record.ts`): the last eight completed rounds next to the official
-pit-stop log — the winner's stop count, the median stop count and first-stop lap
-of the top ten, and whether the favourite's shape matched.
+`lib/forecast-record.ts`): every completed round of the season next to the
+official pit-stop log — the winner's stop count, the median stop count and
+first-stop lap of the top ten, and whether the favourite's shape matched. The
+season is scored whole rather than as a recent window, so the headline figures
+are the full record and not only its best recent run.
 
 The forecast is **frozen before the race**. The first time the next race's
 forecast is built before the lights go out, `lib/pre-race-log.ts` writes it to
