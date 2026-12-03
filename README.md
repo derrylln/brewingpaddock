@@ -131,6 +131,10 @@ python3 scripts/fit-strategy.py --calibration   # stints, laps, weather, pit log
 npx tsx scripts/calibrate-strategy.ts           # price the season, print the hits
 ```
 
+`fit-strategy.py --year 2025 --calibration` writes that season's answer key
+before it fits anything, which is how the 2024–25 holdout numbers below were
+produced: 42 races the settings were never fitted on.
+
 `fit-strategy.py` joins every race's stints to the laps they produced and the
 track temperature at the time, and removes a (session, lap) and a
 (session, driver) fixed effect before fitting. That is what makes the slopes
@@ -158,8 +162,12 @@ What the season supports, and what it does not:
   was the fastest finishing tyre at nearly every circuit — the sheet read
   "medium → soft" everywhere and the called first stop was late — and the
   season's stop counts were right 32% of the time. At 0.15s the model finishes
-  on the hard where the field does; that is worth more than the offset's
-  unmeasurable nominal size.
+  on the hard where the field mostly does, and gets 59% of the season's stop
+  counts on the right shape. The offset was checked on the 2024 and 2025
+  seasons, which took no part in any fit: the shape is right 57% of 42 races
+  against 48% for the old offset, with log loss 0.893 against 1.252. The pit
+  window is not better out of sample, so this is a stop-count gain rather than
+  a claim that the called stop now matches the field's.
 - The **starting-tyre prior** is counted, not assumed: 58% medium, 32% soft, 10%
   hard across 449 starts.
 - The **track-temperature coefficient stays at 0.013**. It cannot be identified

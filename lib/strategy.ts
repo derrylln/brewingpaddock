@@ -288,9 +288,17 @@ type CompoundMeta = { label: string; offset: number; deg: number; life: number; 
  *    not by what the laps say. At a 0.55s advantage the soft was the fastest
  *    finishing tyre almost everywhere, so the sheet read "medium → soft" at
  *    nearly every circuit and pushed the called first stop late; the season's
- *    stop counts were right 32% of the time. Against 0.15s the model stops
- *    when the field stops and finishes on the hard where the field does, and
- *    the same races improve on every measure below.
+ *    stop counts were right 32% of the time. At 0.15s the model finishes on
+ *    the hard where the field mostly does and puts more of the season's stop
+ *    counts on the right shape (59% against 32%).
+ *
+ *    That fit is in-sample, but the offset travels: scored on the 2024 and 2025
+ *    seasons, which took no part in any fit, the likeliest shape is right 57%
+ *    of 42 races against 48% for the 0.55s offset, and log loss is 0.893
+ *    against 1.252. What does not travel is the pit window — the means are 9.7
+ *    and 11.7 laps at 2025 and 2024 against 8.8 and 11.1 — so this is a
+ *    stop-count gain, not a claim that the called stop now lands where the
+ *    field's does.
  *
  *  `scripts/calibrate-strategy.ts --sweep` re-runs the whole search, including
  *  the replay floor, so these numbers are reproducible rather than asserted. */

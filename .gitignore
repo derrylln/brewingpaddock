@@ -28,3 +28,4 @@ artifacts/
 
 # local forecast log fallback
 .cache/
+__pycache__/
