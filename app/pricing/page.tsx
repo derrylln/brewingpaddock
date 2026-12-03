@@ -124,8 +124,8 @@ function StrategistProof({ record }: { record: ForecastRecord }) {
       ) : null}
 
       <p className="record-note">
-        The latest completed round, shown unchanged. The full season — every saved call and every
-        replay, with the window error on each — is inside the pass.
+        The latest completed round, shown unchanged. The totals above score all {record.scored}{" "}
+        rounds; the pass opens every row, with each call&apos;s window error.
       </p>
     </>
   );
@@ -206,8 +206,8 @@ function PredictorProof({ record }: { record: PredictRecord }) {
       ) : null}
 
       <p className="record-note">
-        The latest completed round, shown unchanged. The full season — every frozen ranking and every
-        replay, with the podium and top-ten hits on each — is inside the pass.
+        The latest completed round, shown unchanged. The pass opens every row, with the podium and
+        top-ten hits on each.
       </p>
     </>
   );
@@ -335,8 +335,9 @@ export default async function PricingPage() {
 
           <p className="record-legend">
             <strong>saved</strong> was written down before that race and cannot change;{" "}
-            <strong>replay</strong> is today&apos;s model rerun on a past race. One completed round
-            is shown here; the pass opens the whole season.
+            <strong>replay</strong> is today&apos;s model rerun on a past race. The strategist&apos;s
+            totals are the whole season; one round of each is shown here and the pass opens every
+            row.
           </p>
 
           <div className="pricing-model">

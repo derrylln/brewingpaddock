@@ -511,8 +511,9 @@ entitlement, so the pass closes at the end of the paid period.
 `/pricing` is the sales page. It lists what the pass opens and what stays free,
 quotes both prices, and shows the two models' track records as proof: the same
 aggregate figures and latest completed round that the record panels score, taken
-from `getForecastRecord()` and `getPredictRecord()` on the server (one round, not
-the season — the full tables stay behind the pass). It is linked from the
+from `getForecastRecord()` and `getPredictRecord()` on the server (the
+strategist's figures now cover every completed round; only the latest row of
+each record is shown, and the full tables stay behind the pass). It is linked from the
 header's **Pass** item, the paywall cards on `/strategy` and `/predict`, and
 `/unlock`. It renders per request, and if a data source is down it still renders
 without the proof.
