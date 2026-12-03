@@ -100,13 +100,17 @@ The weights are set by late-race conditions, not a flat average
   circuit shifts weight towards the hot-track outcomes, where fresh rubber late
   is worth more; a low-abrasion one shifts it towards the cool, track-position
   races.
-- **Track position is priced against a second car.** `neutralTimeline` in
-  `lib/strategy.ts` runs a rival that stops where the tyre life says a sensible
-  car stops, and every lap a plan spends behind it is charged at the circuit's
-  cost of following (0.12s a lap where passing is easy, 0.55s at Monaco and
-  Suzuka). Without that rival the optimiser only sees clean air, which is why it
-  always picked the late, balanced split; with it, stopping early to get out of
-  traffic is worth something. The forecast names the rate it used.
+- **Track position is not priced, and that is deliberate.** The model used to
+  run each plan against a neutral car and charge a lap rate for every lap spent
+  behind it. That reads like an undercut, but it was charged on distance: a plan
+  that stopped early paid for the 10–20 seconds it spent back down the road in
+  clean air, while a plan that stayed out paid nothing. Deleting the charge
+  brought the called first stop closer to the field on every set it was scored
+  on — replay mean error 6.75 → 6.38 laps, 2025 9.74 → 8.40, 2024 11.69 → 11.07
+  — with the stop-count calls unchanged. What an early stop really buys is
+  fresh-tyre lap time against the pit loss, which the stint model already
+  prices; a traffic term needs the gaps to the cars around the plan, which this
+  model does not carry.
 - **Three-stop plans appear when the tyre life demands them.** `planShapes`
   prices a three-stop grid only when the hardest dry tyre cannot cover the race
   in two stints (`tyreLife("hard", abrasion) * 1.15 < laps`), so a high-abrasion

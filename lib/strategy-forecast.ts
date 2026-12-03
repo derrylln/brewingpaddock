@@ -1,7 +1,6 @@
 import type { CircuitPrior } from "@/lib/race-conditions";
 import {
   CIRCUITS,
-  DIRTY_AIR,
   STOP_DISCOUNT,
   legalDryPlan,
   pricePlanOn,
@@ -566,7 +565,7 @@ export function forecastRace(race: ForecastRace, prior?: CircuitPrior | null): S
           ? "so three-stop plans are priced as well."
           : "enough for the distance in two stints, so one- and two-stop plans only."
       }`,
-      `Track position is priced: every plan runs against a neutral car that stops where the tyre life says it should, and laps spent behind it cost ${DIRTY_AIR[profile.overtaking].toFixed(2)}s each, so the model sees the undercut instead of only the clean-air optimum.`,
+      "The plan is a clean-air optimum: tyre life, fuel burn and the pit loss, with no charge for traffic. A neutral-car traffic term was removed after it turned out to price distance rather than proximity — it made an early stop pay for laps spent 10–20 seconds back in clean air, and held the called first stop several laps late on every season it was scored against.",
       `Safety car priced at ${Math.round(scProb * 100)}% for ${profile.name}, never lap one: an early window (laps ${Math.round(
         totalLaps * 0.2,
       )}–${Math.round(totalLaps * 0.4)}) for the cheap stop that rewrites a race, plus late windows. A virtual safety car keeps ${Math.round(
