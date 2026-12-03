@@ -114,9 +114,13 @@ function snapshotPits(season: number, round: number): PitStop[] {
 /** The current model's call, cached for the afternoon: it is only used to fill gaps. */
 function replayCall(season: number, race: Race): Promise<PredictedCall | null> {
   return cached(
-    `forecast:round:v3:${season}:${race.round}:${race.date}`,
+    `forecast:round:v5:${season}:${race.round}:${race.date}`,
     6 * 60 * 60_000,
     async (): Promise<PredictedCall | null> => {
+      // No circuit prior here. Reading two earlier runnings for every replayed
+      // round cost the record build six upstream calls per race and did not
+      // move a single replay call, so the prior is only paid for on the live
+      // next-race forecast, where it is one circuit and one lookup.
       const forecast = forecastRace(
         circuitForRace({
           raceName: race.raceName,

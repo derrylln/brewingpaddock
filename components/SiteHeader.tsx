@@ -12,6 +12,7 @@ const NAV = [
   { href: "/strategy", label: "Strategist" },
   { href: "/predict", label: "Predictor" },
   { href: "/papers", label: "Papers" },
+  { href: "/pricing", label: "Pass" },
 ];
 
 export default function SiteHeader() {

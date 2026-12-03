@@ -1,36 +1,71 @@
 {
-  "generatedAt": "2026-11-29T15:43:37.088Z",
+  "generatedAt": "2026-12-02T16:06:33.366Z",
   "event": {
-    "name": "Qatar Grand Prix",
-    "round": 22,
-    "raceName": "Qatar Grand Prix",
-    "circuitId": "losail",
-    "date": "2026-11-29"
+    "name": "Abu Dhabi Grand Prix",
+    "round": 23,
+    "raceName": "Abu Dhabi Grand Prix",
+    "circuitId": "yas_marina",
+    "date": "2026-12-06"
   },
-  "sourceUrl": "https://www.fia.com/documents/decision-documents/event/Qatar%20Grand%20Prix",
-  "latestPublishedAt": "2026-11-29T16:00:00+01:00",
+  "sourceUrl": "https://www.fia.com/documents/decision-documents/event/Abu%20Dhabi%20Grand%20Prix",
+  "latestPublishedAt": "2026-12-02T14:02:00+01:00",
   "model": "gemini-3.5-flash-lite",
-  "read": "George Russell starts on pole for Mercedes at the Qatar Grand Prix after a qualifying session impacted by track limit deletions and grid penalties. Rafael Camara received a three-place grid drop for impeding, while Nico Hulkenberg picked up a pit lane speeding fine for Audi. The final starting grid is locked in following standard post-qualifying scrutineering and parc fermé part replacements.",
+  "read": "Teams head into the Abu Dhabi Grand Prix weekend following standard administrative checks and schedule updates. Scrutineering documents detail Pirelli's tyre pressures and blanket heating rules, setting the operational baseline for the final round without any unexpected regulatory interventions.",
   "readSource": "ai",
-  "readCoveredAt": "2026-11-29T16:00:00+01:00",
-  "teams": [
-    {
-      "team": "TGR Haas F1 Team",
-      "flag": "penalty",
-      "note": "Rafael Camara received a three-place grid penalty for impeding Gabriel Bortoleto."
-    },
-    {
-      "team": "Audi Revolut F1 Team",
-      "flag": "penalty",
-      "note": "Nico Hulkenberg fined for exceeding the pit lane speed limit."
-    },
-    {
-      "team": "Atlassian Williams F1 Team",
-      "flag": "info",
-      "note": "Alexander Albon and Carlos Sainz had qualifying lap times deleted for track limits."
-    }
-  ],
+  "readCoveredAt": "2026-12-02T14:02:00+01:00",
+  "teams": [],
   "documents": [
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_timetable_v2",
+      "doc": 3,
+      "title": "Timetable V2",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_timetable_v2.pdf",
+      "publishedAt": "2026-12-02T14:02:00+01:00",
+      "publishedLabel": "02 Dec · 14:02",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "briefing",
+      "team": null,
+      "teamLabel": null,
+      "drivers": [],
+      "headline": "Updated event timetable issued for the Abu Dhabi Grand Prix",
+      "detail": "The official event timetable has been updated for the race weekend sessions and activities.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_competition_notes_-_pirelli_preview",
+      "doc": 2,
+      "title": "Competition Notes - Pirelli Preview",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_competition_notes_-_pirelli_preview.pdf",
+      "publishedAt": "2026-12-02T11:17:00+01:00",
+      "publishedLabel": "02 Dec · 11:17",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "scrutineering",
+      "team": null,
+      "teamLabel": null,
+      "drivers": [],
+      "headline": "Pirelli tyre pressures and blanket heating rules detailed",
+      "detail": "The weekend's competition notes and Pirelli preview for the Abu Dhabi Grand Prix — tyre allocation, starting pressures and the sporting ground rules.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_competition_visa",
+      "doc": 1,
+      "title": "Competition Visa",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_competition_visa.pdf",
+      "publishedAt": "2026-12-02T11:01:00+01:00",
+      "publishedLabel": "02 Dec · 11:01",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "other",
+      "team": null,
+      "teamLabel": null,
+      "drivers": [],
+      "headline": "Official FIA competition visa issued for Abu Dhabi GP",
+      "detail": "The official FIA visa confirms the event permits and administrative compliance for the Abu Dhabi Grand Prix.",
+      "significance": "low",
+      "source": "ai"
+    },
     {
       "id": "2026_qatar_grand_prix_-_final_starting_grid",
       "doc": 44,
@@ -1690,63 +1725,6 @@
       ],
       "headline": "Lap times deleted for ignoring double yellow flags",
       "detail": "Drivers had their lap times deleted in Free Practice 2 for passing through a double yellow flag sector. Affected drivers include Fernando Alonso, Oscar Piastri, Kimi Antonelli, Charles Leclerc, and Nico Hulkenberg.",
-      "significance": "low",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_infringement_-_free_practice_2_deleted_lap_times",
-      "doc": 22,
-      "title": "Infringement - Free Practice 2 Deleted Lap Times",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_infringement_-_free_practice_2_deleted_lap_times.pdf",
-      "publishedAt": "2026-11-20T07:26:00+01:00",
-      "publishedLabel": "20 Nov · 07:26",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "decision",
-      "team": "mclaren",
-      "teamLabel": "McLaren",
-      "drivers": [
-        "ALO",
-        "BOR",
-        "VER"
-      ],
-      "headline": "Lap times deleted for track limit violations in practice",
-      "detail": "Multiple drivers had their lap times deleted for exceeding track limits at various corners during the second practice session.",
-      "significance": "medium",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_infringement_-_car_81_-_changes_to_pu_element",
-      "doc": 16,
-      "title": "Infringement - Car 81 - Changes to PU element",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_infringement_-_car_81_-_changes_to_pu_element.pdf",
-      "publishedAt": "2026-11-20T07:11:00+01:00",
-      "publishedLabel": "20 Nov · 07:11",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "power-unit",
-      "team": "mclaren",
-      "teamLabel": "McLaren Mastercard F1 Team",
-      "drivers": [
-        "PIA"
-      ],
-      "headline": "Piastri receives ten-place grid penalty for new engine components",
-      "detail": "McLaren driver Oscar Piastri takes his fifth internal combustion engine, resulting in a ten-place grid drop for the upcoming race.",
-      "significance": "high",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_race_director_notes_-_sc2_-_sc1_times",
-      "doc": 21,
-      "title": "Race Director Notes - SC2 - SC1 Times",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_race_director_notes_-_sc2_-_sc1_times.pdf",
-      "publishedAt": "2026-11-20T07:03:00+01:00",
-      "publishedLabel": "20 Nov · 07:03",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "briefing",
-      "team": null,
-      "teamLabel": null,
-      "drivers": [],
-      "headline": "Maximum lap time delta set between safety car lines",
-      "detail": "Drivers must stay below a 2:00.0 lap time between the safety car lines during qualifying and reconnaissance laps.",
       "significance": "low",
       "source": "ai"
     }

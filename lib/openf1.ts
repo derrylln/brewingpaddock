@@ -2,6 +2,15 @@ import { readArchive, writeArchive } from "@/lib/archive";
 import { cached } from "@/lib/cache";
 import type { ConstructorStanding, DriverStanding, PitStop, RaceResult } from "@/lib/f1";
 import {
+  priorFrom,
+  summariseConditions,
+  type CircuitPrior,
+  type ControlRow,
+  type PitRow,
+  type RaceConditions,
+  type StintRow,
+} from "@/lib/race-conditions";
+import {
   CACHED_TELEMETRY,
   downsample,
   withDistance,
@@ -196,6 +205,22 @@ async function rawSessions(includeUpcoming = false): Promise<OpenF1Session[]> {
         .sort((a, b) => Date.parse(b.date_start) - Date.parse(a.date_start));
     },
   );
+}
+
+/**
+ * Every completed session of one year, newest first.
+ *
+ * `rawSessions` only answers for the current year, which is enough for the
+ * telemetry picker but not for a prior that has to reach back a season or two.
+ */
+async function sessionsForYear(year: number): Promise<OpenF1Session[]> {
+  return cached(`openf1:sessions:${year}:year`, TTL.sessions, async () => {
+    const list = await of1<OpenF1Session[]>(`/sessions?year=${year}`, 15000, 2);
+    if (!list || list.length === 0) throw new Error(`OpenF1 session list unavailable for ${year}`);
+    return list
+      .filter((session) => !session.is_cancelled)
+      .sort((a, b) => Date.parse(b.date_start) - Date.parse(a.date_start));
+  });
 }
 
 function cachedSessions(): SessionOption[] {
@@ -876,6 +901,147 @@ export async function getPitStopsFromOpenF1(
         });
       }
       return stops.length > 0 ? stops : null;
+    });
+  } catch {
+    return null;
+  }
+}
+
+type OpenF1StintRow = {
+  driver_number: number;
+  stint_number: number;
+  compound: string | null;
+  lap_start: number;
+  lap_end: number | null;
+};
+
+type OpenF1ControlRow = {
+  date: string;
+  category: string;
+  message: string;
+  flag: string | null;
+  lap_number: number | null;
+};
+
+/**
+ * What really happened in a completed race: stint lengths and compounds, real
+ * pit-lane loss, and the safety-car windows from race control.
+ *
+ * The forecast has been a dry, clean-race optimum with hardcoded safety-car
+ * odds. These three feeds are the inputs that turn it into a model of the race
+ * that was run: how many stops the field actually made, where the first one
+ * fell, what a stop really cost and when the track went yellow.
+ *
+ * All three come from the same session and are cached together, so a page that
+ * wants conditions does not fan out into three throttled calls every time.
+ */
+export async function getRaceConditions(race: {
+  date: string;
+  totalLaps?: number;
+}): Promise<RaceConditions | null> {
+  try {
+    const day = Date.parse(`${race.date}T00:00:00Z`);
+    if (!Number.isFinite(day)) return null;
+    const year = new Date(day).getUTCFullYear();
+    const session = (await sessionsForYear(year)).find(
+      (entry) => entry.session_name === "Race" && Math.abs(Date.parse(entry.date_start) - day) <= 3 * 86_400_000,
+    );
+    if (!session) return null;
+
+    return await cached(`openf1:conditions:v3:${race.date}`, TTL.table, async () => {
+      const [stints, pits, control] = await Promise.all([
+        of1<OpenF1StintRow[]>(`/stints?session_key=${session.session_key}`, 16000, 3),
+        of1<OpenF1PitRow[]>(`/pit?session_key=${session.session_key}`, 16000, 3),
+        of1<OpenF1ControlRow[]>(`/race_control?session_key=${session.session_key}`, 16000, 3),
+      ]);
+      // Stints are the spine of the summary: without them there are no stop
+      // counts at all. A null read is a throttled host, not an empty race, so
+      // throw and keep the blank out of the cache.
+      if (!stints) throw new Error("OpenF1 stints unavailable");
+      if (stints.length === 0) return null;
+
+      const stintRows: StintRow[] = stints.map((row) => ({
+        driverNumber: row.driver_number,
+        stint: row.stint_number,
+        compound: row.compound,
+        lapStart: row.lap_start,
+        lapEnd: row.lap_end,
+      }));
+      const pitRows: PitRow[] = (pits ?? []).map((row) => ({
+        driverNumber: row.driver_number,
+        lap: row.lap_number,
+        laneDuration: row.lane_duration,
+        stopDuration: row.stop_duration,
+      }));
+      const controlRows: ControlRow[] = (control ?? []).map((row) => ({
+        date: row.date,
+        category: row.category,
+        message: row.message,
+        flag: row.flag,
+        lap: row.lap_number,
+      }));
+
+      const distance =
+        race.totalLaps ??
+        Math.max(...stintRows.map((row) => row.lapEnd ?? row.lapStart), 0);
+
+      return summariseConditions({
+        stints: stintRows,
+        pits: pitRows,
+        control: controlRows,
+        totalLaps: distance,
+      });
+    });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What this circuit usually does, from runnings *before* the one being
+ * forecast. The race's own session is only used to learn which circuit it is;
+ * its race control and stints never enter the prior, so a replay cannot peek at
+ * the yellow flags it is supposed to predict.
+ *
+ * Not on any request path at the moment. Measured safety-car odds changed the
+ * forecast's probabilities but never its call, and the pit-lane figure it can
+ * offer is not a pit loss, so it was taken off the live sheet rather than left
+ * buying nothing. It is kept because the stop-count work needs the same
+ * earlier-runnings lookup with different arithmetic.
+ */
+export async function getCircuitPrior(race: { date: string }): Promise<CircuitPrior | null> {
+  try {
+    const day = Date.parse(`${race.date}T00:00:00Z`);
+    if (!Number.isFinite(day)) return null;
+    const year = new Date(day).getUTCFullYear();
+    const own = (await sessionsForYear(year)).find(
+      (entry) => entry.session_name === "Race" && Math.abs(Date.parse(entry.date_start) - day) <= 3 * 86_400_000,
+    );
+    if (!own) return null;
+
+    return await cached(`openf1:prior:v2:${race.date}`, TTL.table, async () => {
+      const years = [own.year - 1, own.year - 2];
+      const lists = await Promise.all(
+        years.map((priorYear) => sessionsForYear(priorYear).catch(() => [])),
+      );
+      const earlier = lists
+        .flatMap((list) => list)
+        .filter(
+          (session) =>
+            session.session_name === "Race" &&
+            session.circuit_short_name === own.circuit_short_name &&
+            Date.parse(session.date_start) < day,
+        )
+        .sort((a, b) => Date.parse(b.date_start) - Date.parse(a.date_start))
+        .slice(0, 2);
+      if (earlier.length === 0) return null;
+
+      const history: RaceConditions[] = [];
+      for (const session of earlier) {
+        const conditions = await getRaceConditions({ date: session.date_start.slice(0, 10) });
+        if (conditions) history.push(conditions);
+      }
+      return priorFrom(history);
     });
   } catch {
     return null;

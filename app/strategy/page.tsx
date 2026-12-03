@@ -3,9 +3,14 @@ import ForecastRecordPanel from "@/components/ForecastRecordPanel";
 import PapersNote from "@/components/PapersNote";
 import PaywallGate from "@/components/PaywallGate";
 import StrategyForecastPanel from "@/components/StrategyForecastPanel";
+import StopCountOdds from "@/components/StopCountOdds";
+import StrategyLastRound from "@/components/StrategyLastRound";
 import StrategyPreview from "@/components/StrategyPreview";
+import { getNextForecast } from "@/lib/forecast";
+import { getForecastRecord } from "@/lib/forecast-record";
 import { isOwner } from "@/lib/owner";
 import { passPrice } from "@/lib/pricing";
+import { calibratedWithPrior, modelStopDistribution } from "@/lib/stop-counts";
 
 /** The pass decides what is in the HTML, so this shell renders per request. */
 export const dynamic = "force-dynamic";
@@ -19,6 +24,17 @@ export const metadata: Metadata = {
 export default async function StrategyPage() {
   const owner = await isOwner();
   const price = passPrice();
+  // Visitors without the pass get the last completed round in full, so the
+  // model can be judged on a real call without giving away this weekend's sheet.
+  const lastRound = owner
+    ? null
+    : (await getForecastRecord().catch(() => null))?.rows[0] ?? null;
+  // The race shape is a summary, not the plan sheet: it stays public for a
+  // visitor and pass holder alike. The prior is cached alongside the forecast.
+  const nextForecast = await getNextForecast().catch(() => null);
+  const shapeOdds = nextForecast
+    ? calibratedWithPrior(modelStopDistribution(nextForecast), nextForecast.prior)
+    : null;
 
   return (
     <div className="page">
@@ -38,17 +54,26 @@ export default async function StrategyPage() {
           </p>
         </header>
         <PapersNote />
+        {shapeOdds && nextForecast ? (
+          <StopCountOdds
+            distribution={shapeOdds}
+            raceLabel={`R${nextForecast.race.round} · ${nextForecast.race.circuitName}`}
+          />
+        ) : null}
         {owner ? (
           <StrategyForecastPanel />
         ) : (
-          <PaywallGate
-            title="The plan sheet, behind the pass"
-            copy="Every priced plan for the weekend, the desk's written read and the assumptions behind the call. The model's track record below stays public."
-            price={price}
-            height={620}
-          >
-            <StrategyPreview />
-          </PaywallGate>
+          <>
+            <StrategyLastRound row={lastRound} />
+            <PaywallGate
+              title="The plan sheet, behind the pass"
+              copy="Every priced plan for this weekend, the desk's written read and the assumptions behind the call. Last round's call and the model's track record stay public."
+              price={price}
+              height={620}
+            >
+              <StrategyPreview />
+            </PaywallGate>
+          </>
         )}
         <ForecastRecordPanel locked={!owner} />
       </div>

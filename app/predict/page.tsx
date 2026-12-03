@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import PaywallGate from "@/components/PaywallGate";
+import PredictLastRound from "@/components/PredictLastRound";
 import PredictPreview from "@/components/PredictPreview";
 import PredictRecordPanel from "@/components/PredictRecordPanel";
 import Predictor from "@/components/Predictor";
 import { isOwner } from "@/lib/owner";
+import { getPredictRecord } from "@/lib/predict-record";
 import { passPrice } from "@/lib/pricing";
 
 export const metadata: Metadata = {
@@ -18,6 +20,11 @@ export const dynamic = "force-dynamic";
 export default async function PredictPage() {
   const owner = await isOwner();
   const price = passPrice();
+  // Visitors without the pass get the last completed round in full, so the
+  // model can be judged on a real call without giving away this weekend's grid.
+  const lastRound = owner
+    ? null
+    : (await getPredictRecord().catch(() => null))?.rows[0] ?? null;
 
   return (
     <div className="page">
@@ -43,9 +50,10 @@ export default async function PredictPage() {
           </>
         ) : (
           <>
+            <PredictLastRound row={lastRound} />
             <PaywallGate
               title="The whole grid, behind the pass"
-              copy="Podium and win probabilities, the factor breakdown, the backtest and every frozen call of the season. Open the pass to run the forecast."
+              copy="Podium and win probabilities, the factor breakdown, the backtest and the live board for this weekend. Last round's ranking stays public."
               price={price}
               height={620}
             >
