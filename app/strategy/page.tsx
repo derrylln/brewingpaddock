@@ -10,7 +10,7 @@ import { getNextForecast } from "@/lib/forecast";
 import { getForecastRecord } from "@/lib/forecast-record";
 import { isOwner } from "@/lib/owner";
 import { passPrice } from "@/lib/pricing";
-import { calibrate, modelStopDistribution } from "@/lib/stop-counts";
+import { calibratedWithPrior, modelStopDistribution } from "@/lib/stop-counts";
 
 /** The pass decides what is in the HTML, so this shell renders per request. */
 export const dynamic = "force-dynamic";
@@ -30,10 +30,10 @@ export default async function StrategyPage() {
     ? null
     : (await getForecastRecord().catch(() => null))?.rows[0] ?? null;
   // The race shape is a summary, not the plan sheet: it stays public for a
-  // visitor and pass holder alike. Cached with the next-race forecast.
+  // visitor and pass holder alike. The prior is cached alongside the forecast.
   const nextForecast = await getNextForecast().catch(() => null);
   const shapeOdds = nextForecast
-    ? calibrate(modelStopDistribution(nextForecast))
+    ? calibratedWithPrior(modelStopDistribution(nextForecast), nextForecast.prior)
     : null;
 
   return (

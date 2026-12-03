@@ -114,14 +114,15 @@ export function brierScore(distribution: StopDistribution, actual: number): numb
 /**
  * How much the model's stated probabilities have to be flattened to be honest.
  *
- * Fitted on the 41 completed rounds of 2024 and 2025: the model's plan
- * probabilities are far too sharp, and raising each to 1/T with T = 4.3 was the
- * best fit by log loss (1.441 raw to 1.214 nats). On 2026, which took no part in
- * the fit, that turned 1.937 nats per race into 1.463, against 3.684 for always
- * predicting two stops. Refit it when enough of a season has completed, and
- * never on the races being scored.
+ * Fitted on the 43 completed rounds of 2024 and 2025, scored against the same
+ * truth the record uses — the stop count of the first ten classified finishers,
+ * not every driver: the model's plan probabilities are far too sharp, and
+ * raising each to 1/T with T = 4.6 was the best fit by log loss (1.523 raw to
+ * 1.300 nats). On the eleven scored 2026 rounds, which took no part in the fit,
+ * that turned 1.587 into 1.043, against 3.349 for always predicting two stops.
+ * Refit it when enough of a season has completed, never on the races scored.
  */
-export const STOP_TEMPERATURE = 4.3;
+export const STOP_TEMPERATURE = 4.6;
 
 /**
  * The calibrated distribution: each outcome's probability raised to 1/T, then
@@ -144,6 +145,30 @@ export function calibrate(
       OUTCOMES.map((k) => [k, (distribution[k] ?? 0) > 0 ? Math.pow(distribution[k], 1 / temperature) : 0]),
     ) as StopDistribution,
   );
+}
+
+/**
+ * How much weight the smoothed circuit prior gets against the calibrated model.
+ *
+ * Fitted on the 43 completed rounds of 2024–25 against the record's top-ten stop
+ * truth, blending the calibrated distribution with the prior from the two
+ * previous runnings: 0.41 gave 1.073 nats per race against 1.300 for the
+ * calibrated model alone and 1.268 for the prior alone. On the eleven scored
+ * 2026 rounds it lands within a hair of calibration alone (1.068 against 1.043)
+ * but is better on Brier (0.578 against 0.603) and calls one more race right.
+ * Both are far ahead of always predicting two stops (3.349).
+ */
+export const STOP_PRIOR_WEIGHT = 0.41;
+
+/** The calibrated model distribution, blended with the circuit prior. */
+export function calibratedWithPrior(
+  distribution: StopDistribution,
+  prior: StopDistribution | null | undefined,
+  weight = STOP_PRIOR_WEIGHT,
+): StopDistribution {
+  const calibrated = calibrate(distribution);
+  if (!prior) return calibrated;
+  return blend(calibrated, prior, weight);
 }
 
 export type ScoredRound = {

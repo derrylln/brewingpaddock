@@ -4,6 +4,7 @@ import {
   alwaysTwo,
   bestLambda,
   calibrate,
+  calibratedWithPrior,
   blend,
   brierScore,
   evaluate,
@@ -107,6 +108,23 @@ describe("calibrate", () => {
     const even = { 0: 0.1, 1: 0.2, 2: 0.6, 3: 0.1 };
     const out = calibrate(even, 1);
     ([0, 1, 2, 3] as const).forEach((k) => expect(out[k]).toBeCloseTo(even[k], 9));
+  });
+});
+
+describe("calibratedWithPrior", () => {
+  it("falls back to the calibrated distribution when there is no prior", () => {
+    const model = normalise({ 2: 0.9, 1: 0.1 });
+    expect(calibratedWithPrior(model, null)).toEqual(calibrate(model));
+  });
+
+  it("moves the calibrated shape toward the prior by the fitted weight", () => {
+    const model = calibrate(normalise({ 2: 1 }));
+    const prior = smoothedPrior([3, 3]);
+    const out = calibratedWithPrior(model, prior, 0.35);
+    // Prior puts 0.5 on three stops; the model puts none, so 0.35 of it shows through.
+    expect(out[3]).toBeCloseTo(0.175, 6);
+    expect(out[2]).toBeLessThan(0.75);
+    expect(Object.values(out).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6);
   });
 });
 

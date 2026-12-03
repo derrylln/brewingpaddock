@@ -41,8 +41,9 @@ export default function StopCountOdds({
         })}
       </div>
       <p className="record-note">
-        The model&apos;s plan probabilities, calibrated on 41 completed rounds of 2024–25. This is
-        how likely each race shape is, not a promise: a 40% shape is wrong more often than right.
+        The model&apos;s plan probabilities, calibrated on 43 completed rounds of 2024–25 and
+        blended with how the last two runnings at this circuit went. This is how likely each race
+        shape is, not a promise: a 40% shape is wrong more often than right.
       </p>
     </section>
   );
