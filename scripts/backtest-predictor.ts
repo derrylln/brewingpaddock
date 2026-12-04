@@ -24,7 +24,7 @@ import {
   WEIGHTS,
   type DriverWeights,
 } from "../lib/model-weights";
-import { qualifyingSessionScores } from "../lib/predict";
+import { qualifyingSessionScores, simulateField } from "../lib/predict";
 import { scoreFromHistory } from "../lib/walk-forward";
 
 const BASE = "https://api.jolpi.ca/ergast/f1";
@@ -159,15 +159,12 @@ function empty(): Score {
   return { n: 0, top3: 0, called: 0, meanRank: 0, logLoss: 0 };
 }
 
-function add(total: Score, rank: number, scores: number[], winner: number): void {
-  const max = Math.max(...scores);
-  const exps = scores.map((score) => Math.exp((score - max) / 0.18));
-  const p = exps[winner] / exps.reduce((a, b) => a + b, 0);
+function add(total: Score, rank: number, win: number): void {
   total.n += 1;
   total.top3 += rank <= 3 ? 1 : 0;
   total.called += rank === 1 ? 1 : 0;
   total.meanRank += rank;
-  total.logLoss += -Math.log(Math.max(1e-9, p));
+  total.logLoss += -Math.log(Math.max(1e-9, win));
 }
 
 function finish(score: Score): string {
@@ -227,7 +224,13 @@ async function main() {
           (row) => row.code === (target.results.find((r) => r.position === "1")?.Driver.code ?? ""),
         );
         if (winnerIndex < 0) continue;
-        add(score, winnerIndex + 1, ranked.map((row) => row.score), winnerIndex);
+        // Score the same simulated win probabilities the board shows, with the
+        // same DNF risks, instead of a softmax fitted only for this script.
+        const outcomes = simulateField(
+          ranked.map((row) => ({ score: row.score, dnfRisk: row.dnfRisk })),
+          4000,
+        );
+        add(score, winnerIndex + 1, outcomes[winnerIndex].win);
       }
       perSeason.set(year, score);
     }

@@ -273,14 +273,19 @@ starting position (28%) together carry most of the score and season form and
 championship weight are cut to 18% and 6%. The grid is a handicap in its own
 right: a car starting P22 gives away nearly all of that factor however quick its
 qualifying lap was, which is the case the season-long ordering could not express.
-`scripts/backtest-predictor.ts` walks the 2024, 2025 and 2026 seasons forward —
-each race ranked on the rounds before it plus its own qualifying — and fits the
-profile on 2024-25 before checking it on 2026. The session profile scores 1.365
-nats a race on the fit set and 1.529 on 2026, against 1.502 and 1.640 for the
-season weights; the same session profile without the grid term scores 1.412 on
-the fit set. The 2024-25
-fit prefers a larger grid share (up to 1.355 at 40%), but 2026 flattens, so the
-milder 28% is used.
+The handicap is priced on the grid the race starts from: OpenF1's official
+post-penalty grid, with qualifying order only as the fallback for a board loaded
+before that grid is published and, driver by driver, for any car the published
+grid is missing. `scripts/backtest-predictor.ts`
+walks the 2024, 2025 and 2026 seasons forward — each race ranked on the rounds
+before it plus its own qualifying — and scores every round with the same seeded
+`simulateField` win probabilities the board shows, not a separate softmax. It
+fits the profile on 2024-25 before checking it on 2026. The session profile
+scores 1.390 nats a race on the fit set and 1.506 on 2026, against 1.521 and
+1.637 for the season weights; the same session profile without the grid term
+scores 1.437 on the fit set. The 2024-25 fit keeps falling slightly to a 40%
+share (1.378), but the 28% share chosen before the 2026 check scores best there
+(1.506 against 1.523), so it is kept rather than retuned on the holdout.
 
 **The board rebuilds itself once qualifying lands.** The session and the grid
 together are 58% of the post-qualifying score, so a ranking simulated on last

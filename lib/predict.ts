@@ -81,6 +81,8 @@ export type Prediction = {
     practice: "this-weekend" | "none";
     /** The practice session used, e.g. "Practice 3". */
     practiceSession: string | null;
+    /** Whether the grid handicap used the official grid or qualifying order. */
+    grid: "official" | "qualifying" | "none";
   };
 };
 
@@ -244,6 +246,32 @@ export async function weekendQualiReady(prediction: Prediction): Promise<boolean
   return (grid?.length ?? 0) > 0;
 }
 
+/**
+ * The grid the race will actually start from: OpenF1's official grid, which has
+ * penalties applied, with any driver it is missing filled from qualifying
+ * order. A published grid can be incomplete (a late entry or a stand-in), and a
+ * data gap must not cost that car the whole grid factor as if it had started
+ * last. Qualifying order is pre-penalty, so it only stands in where the official
+ * grid is silent.
+ */
+export function mergeStartingGrid(
+  official: ReadonlyArray<{ code: string; position: number }>,
+  qualifying: ReadonlyArray<{ Driver: { driverId: string }; position: string }>,
+  idByCode: Map<string, string>,
+): Map<string, number> {
+  const grid = new Map<string, number>();
+  for (const row of official) {
+    const id = idByCode.get(row.code);
+    if (id) grid.set(id, row.position);
+  }
+  for (const row of qualifying) {
+    const id = row.Driver.driverId;
+    if (grid.has(id)) continue;
+    grid.set(id, Number(row.position) || 20);
+  }
+  return grid;
+}
+
 /** Build a score in 0..1 for every driver, then simulate the race 4,000 times. */
 export async function buildPrediction(): Promise<Prediction> {
   const overview = await getSeasonOverview();
@@ -256,13 +284,12 @@ export async function buildPrediction(): Promise<Prediction> {
     race ? getQualifying(season, race.round) : Promise.resolve([]),
   ]);
 
-  // Jolpica rate-limits Cloudflare's shared egress hard enough that the current
-  // weekend's qualifying regularly answers 429, so OpenF1's session grid stands
-  // in for it. Only asked for when Jolpica came back empty.
-  const openf1Grid =
-    targetQuali.length === 0 && race
-      ? await getWeekendQualifying({ date: race.date }).catch(() => null)
-      : null;
+  // OpenF1's starting_grid is the official post-penalty grid, keyed to the
+  // qualifying session. It is asked for even when Jolpica has the session,
+  // because Jolpica only carries qualifying order and misses penalties.
+  const openf1Grid = race
+    ? await getWeekendQualifying({ date: race.date }).catch(() => null)
+    : null;
   const idByCode = new Map(
     overview.standings
       .filter((entry) => entry.driver.code)
@@ -312,19 +339,18 @@ export async function buildPrediction(): Promise<Prediction> {
     qualiFromThisWeekend ? "quali" : practiceUsed ? "practice" : "season",
   );
 
-  // The grid as the race will start it, from this weekend's classification.
-  const startGrid = new Map<string, number>();
-  if (qualiFromThisWeekend) {
-    for (const row of targetQuali) {
-      startGrid.set(row.Driver.driverId, Number(row.position) || 20);
-    }
-    if (startGrid.size === 0) {
-      for (const row of openf1Grid ?? []) {
-        const id = idByCode.get(row.code);
-        if (id) startGrid.set(id, row.position);
-      }
-    }
-  }
+  // The grid as the race will actually start it. OpenF1 publishes the official
+  // grid with penalties applied; Jolpica's qualifying order fills whatever the
+  // official grid is missing.
+  const startGrid = qualiFromThisWeekend
+    ? mergeStartingGrid(openf1Grid ?? [], targetQuali, idByCode)
+    : new Map<string, number>();
+  const gridSource: Prediction["weekend"]["grid"] =
+    startGrid.size === 0
+      ? "none"
+      : (openf1Grid ?? []).some((row) => idByCode.has(row.code))
+        ? "official"
+        : "qualifying";
 
   // The standings carry everyone who started a race this season — stand-ins and
   // one-off replacements included — so a 22-car grid was being modelled as 25
@@ -535,6 +561,7 @@ export async function buildPrediction(): Promise<Prediction> {
       quali: qualiSource,
       practice: practiceUsed ? "this-weekend" : "none",
       practiceSession: practiceUsed ? (weekendPractice?.name ?? null) : null,
+      grid: gridSource,
     },
     method: [
       `Scored ${rows.length} drivers across the weighted factors.`,
@@ -558,6 +585,13 @@ export async function buildPrediction(): Promise<Prediction> {
       ...(practiceUsed
         ? [
             `Practice pace is ${Math.round(PRACTICE_QUALI_WEIGHT * 100)}% of the qualifying factor and is replaced by the grid the moment qualifying is classified.`,
+          ]
+        : []),
+      ...(qualiFromThisWeekend
+        ? [
+            gridSource === "official"
+              ? "Starting grid: the official post-penalty grid, with any driver it is missing filled from qualifying order."
+              : "Starting grid: qualifying order, because the official grid is not published yet.",
           ]
         : []),
       `Simulated ${sims.toLocaleString("en-GB")} seeded races with Gumbel noise and per-driver DNF risk.`,

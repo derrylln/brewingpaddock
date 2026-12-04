@@ -31,7 +31,7 @@ function stdev(values: number[]): number {
 
 type Form = { positions: number[]; points: number[]; grids: number[]; dnf: number };
 
-export type ScoredDriver = { code: string; score: number; grid: number };
+export type ScoredDriver = { code: string; score: number; grid: number; dnfRisk: number };
 
 export type HistoryOptions = {
   /** The target round's fresh-session score per driver, when it is available. */
@@ -160,7 +160,15 @@ export function scoreFromHistory(
         weights.champ * champ +
         (weights.grid ?? 0) * gridScore;
 
-      return { code: codeOf(result.Driver), score, grid: grid.get(id) ?? 20 };
+      const dnfRate =
+        record && record.positions.length > 0 ? record.dnf / record.positions.length : 0.08;
+
+      return {
+        code: codeOf(result.Driver),
+        score,
+        grid: grid.get(id) ?? 20,
+        dnfRisk: Math.min(0.28, 0.03 + dnfRate * 0.45),
+      };
     })
     .sort((a, b) => b.score - a.score);
 

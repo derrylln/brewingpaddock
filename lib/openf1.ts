@@ -358,12 +358,17 @@ export async function getDriverOptions(sessionKey: number): Promise<{ options: D
 export type WeekendGridRow = { position: number; code: string; lap: number | null };
 
 /**
- * The qualifying classification of the meeting whose race is on `race.date`.
+ * The grid for the meeting whose race is on `race.date`, as the race will be
+ * started, plus the qualifying lap that set each time.
  *
- * Jolpica is the primary source for session results, but Cloudflare's shared
- * egress IPs sit over its quota often enough that this weekend's qualifying
- * answers 429. OpenF1 is a separate host, and its session grid carries the same
- * order and the lap that set it, so the board can still use Saturday's session.
+ * This reads OpenF1's `starting_grid`, which is the official grid including
+ * pre-race penalties, not the raw qualifying classification: it is keyed to the
+ * qualifying session but published for the race, so a driver penalised three
+ * places appears three places lower than their qualifying position. Jolpica is
+ * the primary source for session results, but Cloudflare's shared egress IPs sit
+ * over its quota often enough that this weekend's qualifying answers 429. The
+ * board therefore uses this grid as its starting grid and only falls back to
+ * Jolpica's qualifying order when OpenF1 has not published it.
  */
 export async function getWeekendQualifying(race: { date: string }): Promise<WeekendGridRow[] | null> {
   try {
