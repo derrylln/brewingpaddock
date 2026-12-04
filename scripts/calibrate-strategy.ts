@@ -57,6 +57,13 @@ try {
   process.exit(1);
 }
 
+/**
+ * The replay floors pinned in `lib/replay-accuracy.test.ts`. The sweep is only
+ * worth reading if it accepts the same calls the test accepts, so keep these in
+ * step with `FLOOR` there (14 of 22 stop counts, 8.7 laps of mean window error).
+ */
+const REPLAY_FLOOR = { stopHits: 14, meanPitError: 8.7 };
+
 const original = JSON.parse(JSON.stringify(DRY)) as typeof DRY;
 
 function restore() {
@@ -197,7 +204,14 @@ if (process.argv.includes("--sweep")) {
       );
     }
   }
-  const passing = rows.filter((row) => row.meanPitError <= 7.13 && row.stopHits >= 2);
+  // The loop left the table at its last row; everything below (the temperature
+  // fit especially) is about the shipped table, so put it back.
+  restore();
+
+  const passing = rows.filter(
+    (row) =>
+      row.meanPitError <= REPLAY_FLOOR.meanPitError && row.stopHits >= REPLAY_FLOOR.stopHits,
+  );
   const best = passing.sort((a, b) => a.logLoss - b.logLoss)[0];
   console.log(
     best

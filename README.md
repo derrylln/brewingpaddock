@@ -183,11 +183,14 @@ What the season supports, and what it does not:
 `calibrate-strategy.ts` also refits `STOP_TEMPERATURE` in `lib/stop-counts.ts`,
 the exponent that flattens the model's stop-count distribution, and
 `EXTRA_STOP_RATE`, the chance of one unplanned extra stop. The season's stop
-counts now score 0.901 nats a race with the likeliest shape right 59% of the
-time, against 1.084 and 32% for the previous table; the four three-stop races
-that a clean plan cannot explain are why the disruption term exists. The first
-half of the season prefers a sharper temperature and the second half a flatter
-one, so neither half tunes it: 2.0 is the joint fit. `STOP_PRIOR_WEIGHT` is left
+counts score 0.906 nats a race with the likeliest shape right 59% of the time;
+the four three-stop races that a clean plan cannot explain are why the
+disruption term exists. The whole season's minimum is 2.5 at 0.901, and the
+shipped 2.0 sits 0.005 behind it; neither half can tune it, because the first
+eleven rounds prefer a sharper 1.4 (0.835 against 0.844) and the last eleven
+only flatten further, to 0.913 at 6.7 against 0.968 at 2.0. The 2.0 stays: a
+0.005-nat gain fitted on the same races would not justify moving a setting the
+2024–25 holdout was measured with. `STOP_PRIOR_WEIGHT` is left
 alone — it needs earlier runnings at the same circuit, and 2026 has one running
 per circuit, so every prior is null and the season cannot refit it.
 
@@ -242,7 +245,7 @@ track record (`GET /api/predict/record`, `lib/predict-record.ts`). Each complete
 round is scored on the model's ordering rather than its simulation noise: was the
 winner its top pick, was the winner in its top three, how many of the real podium
 and top ten did it place. Headline figures are "winner in top three", podium hit
-rate and top-ten hit rate across the last eight rounds.
+rate and top-ten hit rate across every completed round of the season.
 
 The ranking is frozen before the race by the same log (`bp-predict/<season>.json`)
 and `savePrediction`, so rounds called after this shipped are marked `saved` and

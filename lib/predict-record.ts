@@ -15,7 +15,7 @@ import { codeOf, rankFromHistory } from "@/lib/walk-forward";
 import { readPredictLog, type SavedPrediction } from "@/lib/pre-race-log";
 
 /**
- * The predictor's track record over the last completed rounds.
+ * The predictor's track record over every completed round of the season.
  *
  * Two kinds of call are scored:
  *
@@ -90,8 +90,6 @@ export type PredictRecord = {
   note: string;
 };
 
-const WINDOW = 8;
-
 type RecordedCall = {
   raceName: string;
   date: string;
@@ -112,11 +110,14 @@ function classified(results: RaceResult[]): RaceResult[] {
 }
 
 export function getPredictRecord(): Promise<PredictRecord> {
-  return cached("predict:record:v4", 30 * 60_000, async () => {
+  return cached("predict:record:v5", 30 * 60_000, async () => {
     const season = await resolveSeason();
     const [schedule, log] = await Promise.all([getSchedule(season), readPredictLog(season)]);
 
-    const completed = schedule.filter((race) => raceFinished(race)).slice(-WINDOW);
+    // The whole season is scored, not a recent window: a fuller record is the
+    // point, and the table is what the pass is selling. Replays cost one
+    // archived qualifying read per round, cached by `getQualifying`.
+    const completed = schedule.filter((race) => raceFinished(race));
 
     const byRound = new Map(
       season === SNAPSHOT.season ? SNAPSHOT.seasonResults.map((entry) => [entry.round, entry]) : [],

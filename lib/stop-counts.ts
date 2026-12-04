@@ -57,9 +57,9 @@ export function normalise(distribution: StopDistribution): StopDistribution {
  * matter, and a model that says "three stops: 0%" is wrong far more often than
  * its confidence admits. The 2026 season ran four three-stop races out of 22
  * where the plan was a one- or two-stop, plus one four-stop race. The rate below
- * is set from that tail and chosen by log loss: at 0.2 the season scores 0.901
- * nats a race, against 1.556 with no disruption term at all. It is the chance of
- * one unplanned extra stop, not of a specific event.
+ * is set from that tail and chosen by log loss: at 0.2 the season scores 0.906
+ * nats a race. It is the chance of one unplanned extra stop, not of a specific
+ * event.
  */
 export const EXTRA_STOP_RATE = 0.2;
 
@@ -166,12 +166,14 @@ export function brierScore(distribution: StopDistribution, actual: number): numb
  *
  * Refit after the soft tyre's offset was corrected and the disruption term was
  * added (§ `EXTRA_STOP_RATE`): the distribution now carries honest support in
- * its tail, so it needs little flattening. On the 2026 season T = 2.0 is the
- * minimum, 0.901 nats a race against 1.556 with no flattening and 1.084 for the
- * old table at its old 6.7. The half-season check brackets it rather than
- * confirming it: the first eleven rounds prefer a sharper 1.0 (0.820 against
- * 0.739) and the last eleven a flatter 6.7 (0.981 against 0.940), so 2.0 is the
- * joint fit and neither half alone can tune it. Refit it when enough of a season
+ * its tail, so it needs little flattening. On the 2026 season the minimum is
+ * T = 2.5 at 0.901 nats a race; the shipped 2.0 scores 0.906, 0.005 behind it
+ * and far inside the half-season spread. That spread is why the minimum is not
+ * simply adopted: the first eleven rounds prefer a sharper 1.4 (0.835 against
+ * 0.844 at 2.0) while the last eleven only flatten further, to 0.913 at 6.7
+ * against 0.968 at 2.0. Neither half alone can tune it, and a 0.005-nat gain on
+ * the same season those rounds are scored on does not justify moving a setting
+ * the 2024-25 holdout was measured with. Refit it when enough of a new season
  * has completed, never on the races scored at the same time.
  *
  * On the 2024 and 2025 seasons — 42 races that took no part in any fit — this

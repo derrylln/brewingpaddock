@@ -70,7 +70,7 @@ export default function PredictRecordPanel({ locked = false }: { locked?: boolea
           <p className="mono kicker-red">Track record</p>
           <h2 className="record-title">Does the model know the order?</h2>
           <p className="mono record-sub">
-            {record.season} · last {record.scored} completed rounds · {record.saved} saved,{" "}
+            {record.season} · {record.scored} completed rounds · {record.saved} saved,{" "}
             {record.replayed} replay
           </p>
         </div>

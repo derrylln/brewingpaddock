@@ -278,7 +278,7 @@ type CompoundMeta = { label: string; offset: number; deg: number; life: number; 
  *    field's stop counts, but they push the called first stop later, and the
  *    replay's window floor rejected that trade: the table that keeps replay's
  *    mean error at 6.75 laps has lives about a fifth shorter than the first
- *    fit. It prices the season's stop counts at 0.901 nats a race, with the
+ *    fit. It prices the season's stop counts at 0.906 nats a race, with the
  *    likeliest shape right 59% of the time, once the disruption term in
  *    `lib/stop-counts.ts` is included.
  *  - The offsets cannot be measured from this data either: the same-car race
