@@ -170,8 +170,8 @@ What the season supports, and what it does not:
   season's stop counts were right 32% of the time. At 0.15s the model finishes
   on the hard where the field mostly does, and gets 59% of the season's stop
   counts on the right shape. The offset was checked on the 2024 and 2025
-  seasons, which took no part in any fit: the shape is right 57% of 42 races
-  against 48% for the old offset, with log loss 0.893 against 1.252. The pit
+  seasons, which took no part in any fit: the shape is right 57% of 42 races,
+  with log loss 1.023. The pit
   window is not better out of sample, so this is a stop-count gain rather than
   a claim that the called stop now matches the field's.
 - The **starting-tyre prior** is counted, not assumed: 58% medium, 32% soft, 10%

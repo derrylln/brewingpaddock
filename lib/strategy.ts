@@ -276,11 +276,11 @@ type CompoundMeta = { label: string; offset: number; deg: number; life: number; 
  *    stay as they were.
  *  - Tyre life stays close to where it was. Longer lives match more of the
  *    field's stop counts, but they push the called first stop later, and the
- *    replay's window floor rejected that trade: the table that keeps replay's
- *    mean error at 6.75 laps has lives about a fifth shorter than the first
- *    fit. It prices the season's stop counts at 0.906 nats a race, with the
- *    likeliest shape right 59% of the time, once the disruption term in
- *    `lib/stop-counts.ts` is included.
+ *    replay floor in `lib/replay-accuracy.test.ts` rejects that trade: the
+ *    shipped table keeps the whole-season replay's mean window error at 8.6
+ *    laps over 22 rounds. It prices the season's stop counts at 0.906 nats a
+ *    race, with the likeliest shape right 59% of the time, once the disruption
+ *    term in `lib/stop-counts.ts` is included.
  *  - The offsets cannot be measured from this data either: the same-car race
  *    pairs say the soft is 0.19s slower than the medium at equal age, which is
  *    a statement about who runs softs, not about the tyre.
@@ -292,10 +292,10 @@ type CompoundMeta = { label: string; offset: number; deg: number; life: number; 
  *    the hard where the field mostly does and puts more of the season's stop
  *    counts on the right shape (59% against 32%).
  *
- *    That fit is in-sample, but the offset travels: scored on the 2024 and 2025
- *    seasons, which took no part in any fit, the likeliest shape is right 57%
- *    of 42 races against 48% for the 0.55s offset, and log loss is 0.893
- *    against 1.252. What does not travel is the pit window — the means are 9.7
+ *    That fit is in-sample, but the stop-count shape travels: scored on the
+ *    2024 and 2025 seasons, which took no part in any fit, the likeliest shape
+ *    is right 57% of 42 races at 1.023 nats a race. What does not travel is
+ *    the pit window — the means are 9.7
  *    and 11.7 laps at 2025 and 2024 against 8.8 and 11.1 — so this is a
  *    stop-count gain, not a claim that the called stop now lands where the
  *    field's does.

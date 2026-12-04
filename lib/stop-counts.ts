@@ -177,8 +177,8 @@ export function brierScore(distribution: StopDistribution, actual: number): numb
  * has completed, never on the races scored at the same time.
  *
  * On the 2024 and 2025 seasons — 42 races that took no part in any fit — this
- * setting scores 0.893 nats a race with the likeliest shape right 57% of the
- * time, against 1.252 and 48% for the previous table and temperature.
+ * setting scores 1.023 nats a race with the likeliest shape right 57% of the
+ * time.
  */
 export const STOP_TEMPERATURE = 2.0;
 
