@@ -249,7 +249,7 @@ rate and top-ten hit rate across every completed round of the season.
 
 The ranking is frozen before the race by the same log (`bp-predict/<season>.json`)
 and `savePrediction`, so rounds called after this shipped are marked `saved` and
-cannot be rewritten by a retune. Older rounds are `replay`: the five factors are
+cannot be rewritten by a retune. Older rounds are `replay`: the session-first factors are
 run on the data available at the time — every round before the target, plus that
 round's archived qualifying session, so the replay scores the same grid and lap
 deltas the board scores rather than approximating them with grid slots.
@@ -265,9 +265,26 @@ this weekend — the last completed round's classification — not everyone who 
 started a race all season, so the simulation does not spread probability over
 stand-ins for a 22-car grid.
 
-**The board rebuilds itself once qualifying lands.** Qualifying pace is 28% of the
-score, so a ranking simulated on last round's grid is wrong the moment this
-weekend's session ends — a pole-sitter is not still the favourite because the
+**The weight profile follows the weekend.** Before any session the board uses the
+season weights. Practice moves it to `PRACTICE_WEIGHTS`: the weekend's running
+owns more of the score, but there is no grid to score yet. Once qualifying is
+classified it switches to `QUALI_WEIGHTS`, where the session (30%) and the
+starting position (28%) together carry most of the score and season form and
+championship weight are cut to 18% and 6%. The grid is a handicap in its own
+right: a car starting P22 gives away nearly all of that factor however quick its
+qualifying lap was, which is the case the season-long ordering could not express.
+`scripts/backtest-predictor.ts` walks the 2024, 2025 and 2026 seasons forward —
+each race ranked on the rounds before it plus its own qualifying — and fits the
+profile on 2024-25 before checking it on 2026. The session profile scores 1.365
+nats a race on the fit set and 1.529 on 2026, against 1.502 and 1.640 for the
+season weights; the same session profile without the grid term scores 1.412 on
+the fit set. The 2024-25
+fit prefers a larger grid share (up to 1.355 at 40%), but 2026 flattens, so the
+milder 28% is used.
+
+**The board rebuilds itself once qualifying lands.** The session and the grid
+together are 58% of the post-qualifying score, so a ranking simulated on last
+round's grid is wrong the moment this weekend's session ends — a pole-sitter is not still the favourite because the
 model never saw them qualify. Three things keep it current, none of them needing
 a visitor to reload:
 

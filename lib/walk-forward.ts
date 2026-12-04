@@ -1,5 +1,7 @@
 import { isFinisher, type RaceResult, type SeasonResults } from "@/lib/f1";
-import { LATEST_QUALI_WEIGHT } from "@/lib/model-weights";
+import { LATEST_QUALI_WEIGHT, type DriverWeights } from "@/lib/model-weights";
+
+export type { DriverWeights };
 
 /**
  * Walk-forward scoring.
@@ -12,14 +14,6 @@ import { LATEST_QUALI_WEIGHT } from "@/lib/model-weights";
  * The grid stands in for the latest qualifying session: it is set before the
  * race and the archive does not keep old qualifying tabs.
  */
-
-export type DriverWeights = {
-  quali: number;
-  form: number;
-  team: number;
-  consistency: number;
-  champ: number;
-};
 
 /** Recency weights, oldest round first. */
 export type RecencyWeights = number[];
@@ -154,12 +148,17 @@ export function scoreFromHistory(
       const seasonTeamStrength = (teamPoints.get(team) ?? 0) / leaderTeam;
       const teamStrength = Math.min(1, recentTeamStrength * 0.75 + seasonTeamStrength * 0.25);
 
+      // Starting position is a handicap of its own once the grid is set: a
+      // back-row car loses most of this factor however quick its lap was.
+      const gridScore = Math.max(0, (22 - (grid.get(id) ?? 20)) / 21);
+
       const score =
         weights.quali * qualiScore +
         weights.form * fullForm +
         weights.team * teamStrength +
         weights.consistency * consistency +
-        weights.champ * champ;
+        weights.champ * champ +
+        (weights.grid ?? 0) * gridScore;
 
       return { code: codeOf(result.Driver), score, grid: grid.get(id) ?? 20 };
     })

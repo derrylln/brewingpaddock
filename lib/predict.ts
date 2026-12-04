@@ -7,7 +7,15 @@ import {
   raceStart,
   type Race,
 } from "@/lib/f1";
-import { LATEST_QUALI_WEIGHT, PRACTICE_QUALI_WEIGHT, W_RECENCY, WEIGHTS } from "@/lib/model-weights";
+import {
+  LATEST_QUALI_WEIGHT,
+  PRACTICE_QUALI_WEIGHT,
+  QUALI_WEIGHTS,
+  W_RECENCY,
+  WEIGHTS,
+  weightsForWeekend,
+  type DriverWeights,
+} from "@/lib/model-weights";
 import {
   getWeekendQualifying,
   getWeekendSessions,
@@ -64,6 +72,8 @@ export type Prediction = {
   backtest: Backtest | null;
   method: string[];
   dataPoints: number;
+  /** The weight profile this board used, so the page can label the bars. */
+  weights: DriverWeights;
   /** Which session fed the pace factor, so the board can say what it used. */
   weekend: {
     quali: "this-weekend" | "previous-round" | "none";
@@ -295,6 +305,27 @@ export async function buildPrediction(): Promise<Prediction> {
   const practiceUsed = (practiceScores?.size ?? 0) > 0;
   const latestQualiWeight = practiceUsed ? PRACTICE_QUALI_WEIGHT : LATEST_QUALI_WEIGHT;
 
+  // Session-first: the weekend's own running decides the profile once it
+  // exists. Before Saturday the board leans on the season; after qualifying the
+  // grid is the strongest fact on the table and the season is cut back.
+  const activeWeights: DriverWeights = weightsForWeekend(
+    qualiFromThisWeekend ? "quali" : practiceUsed ? "practice" : "season",
+  );
+
+  // The grid as the race will start it, from this weekend's classification.
+  const startGrid = new Map<string, number>();
+  if (qualiFromThisWeekend) {
+    for (const row of targetQuali) {
+      startGrid.set(row.Driver.driverId, Number(row.position) || 20);
+    }
+    if (startGrid.size === 0) {
+      for (const row of openf1Grid ?? []) {
+        const id = idByCode.get(row.code);
+        if (id) startGrid.set(id, row.position);
+      }
+    }
+  }
+
   // The standings carry everyone who started a race this season — stand-ins and
   // one-off replacements included — so a 22-car grid was being modelled as 25
   // cars. The last completed round's classification is the surest entry list
@@ -391,6 +422,10 @@ export async function buildPrediction(): Promise<Prediction> {
     const qualiScore =
       rollingQuali * (1 - latestQualiWeight) + latestQuali * latestQualiWeight;
 
+    // Starting position, scored on its own: P1 is 1, the back row 0.
+    const grid = startGrid.get(driver.driverId);
+    const gridScore = grid === undefined ? 0 : Math.max(0, (22 - grid) / 21);
+
     const champ = 1 - (entry.position - 1) / Math.max(1, standings.length - 1);
     const consistency = Math.exp(-stdev(last5) / 4.5);
 
@@ -400,11 +435,12 @@ export async function buildPrediction(): Promise<Prediction> {
     const teamStrength = Math.min(1, recentTeamStrength * 0.75 + seasonTeamStrength * 0.25);
 
     const score =
-      WEIGHTS.quali * qualiScore +
-      WEIGHTS.form * fullForm +
-      WEIGHTS.team * teamStrength +
-      WEIGHTS.consistency * consistency +
-      WEIGHTS.champ * champ;
+      activeWeights.quali * qualiScore +
+      activeWeights.form * fullForm +
+      activeWeights.team * teamStrength +
+      activeWeights.consistency * consistency +
+      activeWeights.champ * champ +
+      (activeWeights.grid ?? 0) * gridScore;
 
     return {
       code,
@@ -419,6 +455,9 @@ export async function buildPrediction(): Promise<Prediction> {
       dnfRisk: Math.min(0.28, 0.03 + dnfRate * 0.45),
       factors: [
         { key: "quali", label: practiceUsed ? "Practice pace" : "Qualifying pace", value: qualiScore },
+        ...((activeWeights.grid ?? 0) > 0 && grid !== undefined
+          ? [{ key: "grid", label: "Starting position", value: gridScore }]
+          : []),
         { key: "form", label: "Form & momentum", value: fullForm },
         { key: "team", label: "Team pace", value: teamStrength },
         { key: "consistency", label: "Consistency", value: consistency },
@@ -449,9 +488,13 @@ export async function buildPrediction(): Promise<Prediction> {
     if (target && target.results.length > 0 && history.length > 0) {
       const archived = await getQualifying(season, targetRound).catch(() => []);
       const latestQuali = archived.length > 0 ? qualifyingSessionScores(archived) : undefined;
-      const predicted = rankFromHistory(history, target.results, WEIGHTS, W_RECENCY, {
-        latestQuali,
-      }).slice(0, 3);
+      const predicted = rankFromHistory(
+        history,
+        target.results,
+        archived.length > 0 ? QUALI_WEIGHTS : WEIGHTS,
+        W_RECENCY,
+        { latestQuali },
+      ).slice(0, 3);
       const actual = target.results
         .filter((result) => /^\d+$/.test(result.positionText))
         .sort((a, b) => Number(a.position) - Number(b.position))
@@ -487,14 +530,22 @@ export async function buildPrediction(): Promise<Prediction> {
     sims,
     backtest,
     dataPoints,
+    weights: activeWeights,
     weekend: {
       quali: qualiSource,
       practice: practiceUsed ? "this-weekend" : "none",
       practiceSession: practiceUsed ? (weekendPractice?.name ?? null) : null,
     },
     method: [
-      `Scored ${rows.length} drivers across five weighted factors.`,
-      `Qualifying pace and recency-weighted form carry ${Math.round((WEIGHTS.quali + WEIGHTS.form) * 100)}% of the model.`,
+      `Scored ${rows.length} drivers across the weighted factors.`,
+      qualiFromThisWeekend
+        ? `This weekend's qualifying and the starting grid carry ${Math.round((activeWeights.quali + (activeWeights.grid ?? 0)) * 100)}% of the model; season form is cut back to ${Math.round(activeWeights.form * 100)}%.`
+        : `Qualifying pace and recency-weighted form carry ${Math.round((activeWeights.quali + activeWeights.form) * 100)}% of the model.`,
+      ...(practiceUsed && !qualiFromThisWeekend
+        ? [
+            `Practice has run but the grid is not set, so the weekend profile is already ${Math.round((activeWeights.quali + activeWeights.form) * 100)}% pace and form and no starting position is scored yet.`,
+          ]
+        : []),
       `Pace input: ${
         practiceUsed
           ? `${weekendPractice?.name} at this circuit, blended with rolling grids, because this weekend's qualifying has not run`

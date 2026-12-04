@@ -261,11 +261,15 @@ export default function Predictor() {
             <span className="mono">factor weights</span>
           </div>
           <div className="factor-legend mono">
-            <span>Qualifying / practice 28%</span>
-            <span>Form & Momentum 36%</span>
-            <span>Team pace 14%</span>
-            <span>Consistency 12%</span>
-            <span>Championship 10%</span>
+            <span>
+              {data.weekend.practice === "none" ? "Qualifying" : "Practice"}{" "}
+              {Math.round(data.weights.quali * 100)}%
+            </span>
+            {data.weights.grid ? <span>Starting position {Math.round(data.weights.grid * 100)}%</span> : null}
+            <span>Form &amp; Momentum {Math.round(data.weights.form * 100)}%</span>
+            <span>Team pace {Math.round(data.weights.team * 100)}%</span>
+            <span>Consistency {Math.round(data.weights.consistency * 100)}%</span>
+            <span>Championship {Math.round(data.weights.champ * 100)}%</span>
           </div>
           {top.slice(0, 5).map((row) => (
             <div className="factor-row" key={row.code}>
@@ -284,8 +288,9 @@ export default function Predictor() {
             </div>
           ))}
           <p className="factor-note">
-            Each bar is the normalised factor value. A driver with a small qualifying bar can still
-            rank highly on form and championship weight.
+            Each bar is the normalised factor value. Once the grid is set, the starting position
+            is scored as a handicap of its own — a back-row car gives away most of that bar however
+            quick its qualifying lap was.
           </p>
         </div>
 

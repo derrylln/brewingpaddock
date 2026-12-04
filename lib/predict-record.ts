@@ -10,7 +10,8 @@ import {
   resolveSeason,
   type RaceResult,
 } from "@/lib/f1";
-import { W_RECENCY, WEIGHTS, qualifyingSessionScores } from "@/lib/predict";
+import { QUALI_WEIGHTS } from "@/lib/model-weights";
+import { W_RECENCY, qualifyingSessionScores } from "@/lib/predict";
 import { codeOf, rankFromHistory } from "@/lib/walk-forward";
 import { readPredictLog, type SavedPrediction } from "@/lib/pre-race-log";
 
@@ -27,7 +28,7 @@ import { readPredictLog, type SavedPrediction } from "@/lib/pre-race-log";
  *   the same input the board scored.
  *
  * The live model ranks drivers by simulated win probability. For the record the
- * same five weighted factors are applied to the historic state and ranked
+ * same session-first factors are applied to the historic state and ranked
  * directly, so the table measures the model's ordering, not its Monte Carlo
  * noise. Actuals come from the classification: podium and top ten by position.
  *
@@ -110,7 +111,7 @@ function classified(results: RaceResult[]): RaceResult[] {
 }
 
 export function getPredictRecord(): Promise<PredictRecord> {
-  return cached("predict:record:v5", 30 * 60_000, async () => {
+  return cached("predict:record:v6", 30 * 60_000, async () => {
     const season = await resolveSeason();
     const [schedule, log] = await Promise.all([getSchedule(season), readPredictLog(season)]);
 
@@ -161,10 +162,12 @@ export function getPredictRecord(): Promise<PredictRecord> {
         predicted = recorded.top.map((entry) => entry.code);
       } else {
         const archived = await getQualifying(season, round).catch(() => []);
+        // A replay is the post-qualifying board: the grid was set before the
+        // race, so it is scored on the session-first profile.
         predicted = rankFromHistory(
           ordered.filter((entry) => entry.round < round),
           target.results,
-          WEIGHTS,
+          QUALI_WEIGHTS,
           W_RECENCY,
           { latestQuali: archived.length > 0 ? qualifyingSessionScores(archived) : undefined },
         );

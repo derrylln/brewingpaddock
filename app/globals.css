@@ -2753,6 +2753,10 @@ select.input {
   background: var(--blue);
 }
 
+.factor-grid {
+  background: var(--ink-2);
+}
+
 .factor-consistency {
   background: var(--green);
 }
