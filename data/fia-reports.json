@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T20:33:22.024Z",
+  "generatedAt": "2026-12-05T02:26:02.329Z",
   "event": {
     "name": "Abu Dhabi Grand Prix",
     "round": 23,
@@ -8,13 +8,400 @@
     "date": "2026-12-06"
   },
   "sourceUrl": "https://www.fia.com/documents/decision-documents/event/Abu%20Dhabi%20Grand%20Prix",
-  "latestPublishedAt": "2026-12-03T16:30:00+01:00",
+  "latestPublishedAt": "2026-12-04T17:21:00+01:00",
   "model": "gemini-3.5-flash-lite",
-  "read": "Preparations for the Abu Dhabi Grand Prix proceed under standard administrative and technical directives, with the FIA issuing routine updates concerning power unit operating parameters and energy recovery limits. Teams will also adhere to standard weekend competition instructions and Pirelli tyre pressure protocols as they finalise setups for the season finale.",
+  "read": "Ahead of the Abu Dhabi Grand Prix, stewards have handed out driving reprimands to Aston Martin's Lance Stroll and Alpine's Pierre Gasly for practice impeding incidents. Meanwhile, Audi's Nico Hulkenberg was fined for a pit lane speeding infraction in FP1, and Mercedes utilized a permitted curfew exception ahead of the weekend's sessions.",
   "readSource": "ai",
-  "readCoveredAt": "2026-12-03T16:30:00+01:00",
-  "teams": [],
+  "readCoveredAt": "2026-12-04T17:21:00+01:00",
+  "teams": [
+    {
+      "team": "Aston Martin Aramco F1 Team",
+      "flag": "penalty",
+      "note": "Lance Stroll received a driving reprimand for impeding Oscar Piastri in FP2."
+    },
+    {
+      "team": "BWT Alpine F1 Team",
+      "flag": "penalty",
+      "note": "Pierre Gasly received a driving reprimand for impeding Nico Hulkenberg."
+    },
+    {
+      "team": "Audi Revolut F1 Team",
+      "flag": "penalty",
+      "note": "Nico Hulkenberg received a €600 fine for pit lane speeding in FP1."
+    },
+    {
+      "team": "Mercedes-AMG PETRONAS Formula One Team",
+      "flag": "info",
+      "note": "Team personnel used their third of six allowed individual curfew exceptions with no penalties."
+    }
+  ],
   "documents": [
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_infringement_-_free_practice_2_deleted_lap_times",
+      "doc": 28,
+      "title": "Infringement - Free Practice 2 Deleted Lap Times",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_free_practice_2_deleted_lap_times.pdf",
+      "publishedAt": "2026-12-04T17:21:00+01:00",
+      "publishedLabel": "04 Dec · 17:21",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "scrutineering",
+      "team": "mclaren",
+      "teamLabel": "McLaren",
+      "drivers": [
+        "PER",
+        "HAM",
+        "NOR"
+      ],
+      "headline": "Multiple drivers had lap times deleted for track limits violations.",
+      "detail": "Several drivers exceeded track limits during Free Practice 2, resulting in the deletion of their lap times by race control.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_infringement_-_car_18_-_unnecessarily_impeding_of_car_81",
+      "doc": 27,
+      "title": "Infringement - Car 18 - Unnecessarily impeding of Car 81",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_car_18_-_unnecessarily_impeding_of_car_81.pdf",
+      "publishedAt": "2026-12-04T17:02:00+01:00",
+      "publishedLabel": "04 Dec · 17:02",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "decision",
+      "team": "aston_martin",
+      "teamLabel": "Aston Martin Aramco F1 Team",
+      "drivers": [
+        "STR",
+        "PIA"
+      ],
+      "headline": "Lance Stroll receives driving reprimand for impeding Oscar Piastri.",
+      "detail": "Aston Martin driver Lance Stroll received a driving reprimand after blocking Oscar Piastri during Free Practice 2 while dealing with technical issues.",
+      "significance": "medium",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_infringement_-_car_10_-_unnecessarily_impeding_of_car_27",
+      "doc": 26,
+      "title": "Infringement - Car 10 - Unnecessarily impeding of Car 27",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_car_10_-_unnecessarily_impeding_of_car_27.pdf",
+      "publishedAt": "2026-12-04T16:55:00+01:00",
+      "publishedLabel": "04 Dec · 16:55",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "decision",
+      "team": "alpine",
+      "teamLabel": "BWT Alpine F1 Team",
+      "drivers": [
+        "GAS",
+        "HUL"
+      ],
+      "headline": "Pierre Gasly handed reprimand for impeding Nico Hulkenberg.",
+      "detail": "Alpine driver Pierre Gasly received a driving reprimand after admitting fault for failing to heed team radio instructions about Nico Hulkenberg approaching.",
+      "significance": "medium",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_fp1_and_fp2_scrutineering",
+      "doc": 25,
+      "title": "FP1 and FP2 Scrutineering",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_fp1_and_fp2_scrutineering.pdf",
+      "publishedAt": "2026-12-04T16:37:00+01:00",
+      "publishedLabel": "04 Dec · 16:37",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "scrutineering",
+      "team": null,
+      "teamLabel": null,
+      "drivers": [],
+      "headline": "Technical Delegate Reports Routine Scrutineering Checks Completed",
+      "detail": "The FIA technical delegate completed routine checks on all cars' components, fuel systems, and power units following practice.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_infringement_-_free_practice_2_deleted_lap_times_-_double_yellow_flags",
+      "doc": 24,
+      "title": "Infringement - Free Practice 2 Deleted Lap Times - Double Yellow Flags",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_free_practice_2_deleted_lap_times_-_double_yellow_flags.pdf",
+      "publishedAt": "2026-12-04T16:35:00+01:00",
+      "publishedLabel": "04 Dec · 16:35",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "scrutineering",
+      "team": "mercedes",
+      "teamLabel": "Mercedes",
+      "drivers": [
+        "BOT",
+        "ANT",
+        "BEA"
+      ],
+      "headline": "Lap times deleted for passing under double yellow flags.",
+      "detail": "Drivers who set lap times while passing through a double yellow flag sector in Practice 2 had those times cancelled.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_race_director_notes_-_sc2_-_sc1_times",
+      "doc": 23,
+      "title": "Race Director Notes - SC2 - SC1 Times",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_race_director_notes_-_sc2_-_sc1_times.pdf",
+      "publishedAt": "2026-12-04T15:40:00+01:00",
+      "publishedLabel": "04 Dec · 15:40",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "briefing",
+      "team": null,
+      "teamLabel": null,
+      "drivers": [],
+      "headline": "Race Director Issues Maximum Pit Lane Delta Times",
+      "detail": "Drivers must stay below the 1:35.0 target time between safety car lines during qualifying and the race pit exit.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_summons_-_car_18_-_alleged_impeding_of_car_81",
+      "doc": 21,
+      "title": "Summons - Car 18 - Alleged impeding of Car 81",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_summons_-_car_18_-_alleged_impeding_of_car_81.pdf",
+      "publishedAt": "2026-12-04T15:24:00+01:00",
+      "publishedLabel": "04 Dec · 15:24",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "decision",
+      "team": "aston_martin",
+      "teamLabel": "Aston Martin Aramco F1 Team",
+      "drivers": [
+        "STR",
+        "PIA"
+      ],
+      "headline": "Aston Martin summoned over alleged impeding incident in practice.",
+      "detail": "Aston Martin team representatives and Lance Stroll were summoned to the stewards to investigate an alleged impeding incident with Oscar Piastri.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_summons_-_car_81_-_alleged_impeding_by_car_18",
+      "doc": 20,
+      "title": "Summons - Car 81 - Alleged impeding by Car 18",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_summons_-_car_81_-_alleged_impeding_by_car_18.pdf",
+      "publishedAt": "2026-12-04T15:24:00+01:00",
+      "publishedLabel": "04 Dec · 15:24",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "decision",
+      "team": "mclaren",
+      "teamLabel": "McLaren Mastercard F1 Team",
+      "drivers": [
+        "PIA"
+      ],
+      "headline": "Piastri Summoned for Alleged Impeding by Car 18",
+      "detail": "The stewards summoned McLaren and Oscar Piastri to investigate an alleged impeding incident with car 18 during practice.",
+      "significance": "medium",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_summons_-_car_27_-_alleged_impeding_by_car_10",
+      "doc": 19,
+      "title": "Summons - Car 27 - Alleged impeding by Car 10",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_summons_-_car_27_-_alleged_impeding_by_car_10.pdf",
+      "publishedAt": "2026-12-04T15:24:00+01:00",
+      "publishedLabel": "04 Dec · 15:24",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "decision",
+      "team": "audi",
+      "teamLabel": "Audi Revolut F1 Team",
+      "drivers": [
+        "HUL"
+      ],
+      "headline": "Hulkenberg Summoned Over Alleged Impeding by Gasly",
+      "detail": "Audi and Nico Hulkenberg have been called to the stewards regarding an alleged impeding incident with Pierre Gasly.",
+      "significance": "medium",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_free_practice_2_classification",
+      "doc": 22,
+      "title": "Free Practice 2 Classification",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_free_practice_2_classification.pdf",
+      "publishedAt": "2026-12-04T15:24:00+01:00",
+      "publishedLabel": "04 Dec · 15:24",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "result",
+      "team": "mclaren",
+      "teamLabel": "McLaren",
+      "drivers": [
+        "NOR",
+        "VER",
+        "RUS"
+      ],
+      "headline": "Norris Tops Free Practice 2 Timesheet",
+      "detail": "Lando Norris set the fastest time in FP2 for McLaren, edging out Max Verstappen and George Russell.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_summons_-_car_10_-_alleged_impeding_of_car_27",
+      "doc": 18,
+      "title": "Summons - Car 10 - Alleged impeding of Car 27",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_summons_-_car_10_-_alleged_impeding_of_car_27.pdf",
+      "publishedAt": "2026-12-04T15:12:00+01:00",
+      "publishedLabel": "04 Dec · 15:12",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "decision",
+      "team": "alpine",
+      "teamLabel": "BWT Alpine F1 Team",
+      "drivers": [],
+      "headline": "Gasly Summoned Over Alleged Impeding Incident",
+      "detail": "Alpine and driver Pierre Gasly must report to the stewards following an alleged impeding incident involving Nico Hulkenberg.",
+      "significance": "medium",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_infringement_-_free_practice_1_deleted_lap_times",
+      "doc": 17,
+      "title": "Infringement - Free Practice 1 Deleted Lap Times",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_free_practice_1_deleted_lap_times.pdf",
+      "publishedAt": "2026-12-04T13:05:00+01:00",
+      "publishedLabel": "04 Dec · 13:05",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "decision",
+      "team": "mclaren",
+      "teamLabel": "McLaren",
+      "drivers": [
+        "BEA",
+        "NOR",
+        "LIN"
+      ],
+      "headline": "Multiple Lap Times Deleted for Track Limits in FP1",
+      "detail": "Several drivers had their lap times deleted during Free Practice 1 after exceeding track limits at various turns.",
+      "significance": "medium",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_infringement_-_car_27_-_pit_lane_speeding",
+      "doc": 15,
+      "title": "Infringement - Car 27 - Pit Lane Speeding",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_car_27_-_pit_lane_speeding.pdf",
+      "publishedAt": "2026-12-04T11:48:00+01:00",
+      "publishedLabel": "04 Dec · 11:48",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "penalty",
+      "team": "audi",
+      "teamLabel": "Audi Revolut F1 Team",
+      "drivers": [
+        "HUL"
+      ],
+      "headline": "Hulkenberg Fined for Pit Lane Speeding in FP1",
+      "detail": "Audi driver Nico Hulkenberg received a €600 fine after exceeding the pit lane speed limit during Free Practice 1.",
+      "significance": "medium",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_free_practice_1_classification",
+      "doc": 16,
+      "title": "Free Practice 1 Classification",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_free_practice_1_classification.pdf",
+      "publishedAt": "2026-12-04T11:48:00+01:00",
+      "publishedLabel": "04 Dec · 11:48",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "result",
+      "team": "mclaren",
+      "teamLabel": "McLaren",
+      "drivers": [
+        "VER",
+        "LEC",
+        "HAM"
+      ],
+      "headline": "Verstappen Leads Opening Practice Session",
+      "detail": "Max Verstappen set the pace in Free Practice 1 for Red Bull, leading Charles Leclerc and Lewis Hamilton.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_car_presentation_submissions",
+      "doc": 14,
+      "title": "Car Presentation Submissions",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_car_presentation_submissions.pdf",
+      "publishedAt": "2026-12-04T08:00:00+01:00",
+      "publishedLabel": "04 Dec · 08:00",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "upgrade",
+      "team": "mclaren",
+      "teamLabel": "McLaren",
+      "drivers": [],
+      "headline": "Teams Declare Car Upgrades for Abu Dhabi",
+      "detail": "Mercedes and Red Bull submitted new aerodynamic components, featuring updates to their rear wing and front wing endplates.",
+      "significance": "medium",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_entry_list",
+      "doc": 13,
+      "title": "Entry List",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_entry_list.pdf",
+      "publishedAt": "2026-12-04T07:25:00+01:00",
+      "publishedLabel": "04 Dec · 07:25",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "entry",
+      "team": "mclaren",
+      "teamLabel": "McLaren",
+      "drivers": [
+        "PIA",
+        "NOR",
+        "RUS"
+      ],
+      "headline": "Official Grand Prix entry list published",
+      "detail": "The official entry list confirms all drivers and teams scheduled to participate in the race weekend.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_self_scrutineering",
+      "doc": 12,
+      "title": "Self Scrutineering",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_self_scrutineering.pdf",
+      "publishedAt": "2026-12-04T07:01:00+01:00",
+      "publishedLabel": "04 Dec · 07:01",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "scrutineering",
+      "team": "mclaren",
+      "teamLabel": "McLaren",
+      "drivers": [],
+      "headline": "Teams complete self scrutineering declarations",
+      "detail": "All teams successfully submitted their pre-event scrutineering and safety compliance declaration forms on time.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_curfew",
+      "doc": 11,
+      "title": "Curfew",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_curfew.pdf",
+      "publishedAt": "2026-12-04T06:50:00+01:00",
+      "publishedLabel": "04 Dec · 06:50",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "other",
+      "team": "mercedes",
+      "teamLabel": "Mercedes-AMG PETRONAS Formula One Team",
+      "drivers": [],
+      "headline": "Mercedes uses permitted curfew exception",
+      "detail": "Team personnel worked within the circuit during a restricted period, marking their third of six allowed individual exceptions. No penalties apply.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_pu_elements_used_per_driver_up_to_now",
+      "doc": 10,
+      "title": "PU Elements used per Driver up to now",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_pu_elements_used_per_driver_up_to_now.pdf",
+      "publishedAt": "2026-12-04T06:43:00+01:00",
+      "publishedLabel": "04 Dec · 06:43",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "power-unit",
+      "team": "mclaren",
+      "teamLabel": "McLaren",
+      "drivers": [
+        "PIA",
+        "NOR",
+        "RUS"
+      ],
+      "headline": "Power unit element usage report published",
+      "detail": "The technical delegate released the summary of power unit components used by each driver across the season so far.",
+      "significance": "medium",
+      "source": "ai"
+    },
     {
       "id": "2026_abu_dhabi_grand_prix_-_power_unit_information_v2",
       "doc": 9,
@@ -1341,383 +1728,6 @@
       "headline": "Provisional starting grid confirmed following qualifying and penalties",
       "detail": "Max Verstappen starts on pole, while several drivers serve grid drops for power unit changes.",
       "significance": "high",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_final_qualifying_classification",
-      "doc": 48,
-      "title": "Final Qualifying Classification",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_final_qualifying_classification.pdf",
-      "publishedAt": "2026-11-21T08:40:00+01:00",
-      "publishedLabel": "21 Nov · 08:40",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "result",
-      "team": "mclaren",
-      "teamLabel": "McLaren",
-      "drivers": [
-        "ANT",
-        "VER",
-        "RUS"
-      ],
-      "headline": "Kimi Antonelli takes qualifying top spot in Las Vegas",
-      "detail": "Mercedes driver Kimi Antonelli secured the fastest time in qualifying ahead of Max Verstappen and George Russell.",
-      "significance": "high",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_fp3_and_qualifying_scrutineering",
-      "doc": 47,
-      "title": "FP3 and Qualifying Scrutineering",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_fp3_and_qualifying_scrutineering.pdf",
-      "publishedAt": "2026-11-21T08:32:00+01:00",
-      "publishedLabel": "21 Nov · 08:32",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "scrutineering",
-      "team": null,
-      "teamLabel": null,
-      "drivers": [
-        "PIA",
-        "ANT",
-        "LEC"
-      ],
-      "headline": "Technical delegate confirms routine post-FP3 and qualifying checks",
-      "detail": "The fuel pressure of all cars during the third free practice session was checked. The logged pressure within the engine cooling system during the third free practice session was checked on all cars.",
-      "significance": "low",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_decision_-_car_87_-_permission_to_start",
-      "doc": 46,
-      "title": "Decision - Car 87 - Permission to start",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_decision_-_car_87_-_permission_to_start.pdf",
-      "publishedAt": "2026-11-21T08:17:00+01:00",
-      "publishedLabel": "21 Nov · 08:17",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "decision",
-      "team": "haas",
-      "teamLabel": "TGR Haas F1 Team",
-      "drivers": [
-        "BEA"
-      ],
-      "headline": "Oliver Bearman granted permission to start the race",
-      "detail": "The stewards confirmed that Oliver Bearman and TGR Haas F1 Team are cleared to take their place on the grid.",
-      "significance": "low",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_infringement_-_car_41_unsafe_release",
-      "doc": 45,
-      "title": "Infringement - Car 41 Unsafe Release",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_infringement_-_car_41_unsafe_release.pdf",
-      "publishedAt": "2026-11-21T07:44:00+01:00",
-      "publishedLabel": "21 Nov · 07:44",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "decision",
-      "team": "racing_bulls",
-      "teamLabel": "Visa Cash App Racing Bulls F1 Team",
-      "drivers": [
-        "LIN",
-        "ALB"
-      ],
-      "headline": "Racing Bulls fined for unsafe release in qualifying",
-      "detail": "Visa Cash App Racing Bulls F1 Team received a €5,000 fine after releasing Arvid Lindblad into the path of Alexander Albon due to a radio communication failure.",
-      "significance": "medium",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_decision_-_qualifying_sc2-sc1_times",
-      "doc": 44,
-      "title": "Decision - Qualifying SC2-SC1 Times",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_decision_-_qualifying_sc2-sc1_times.pdf",
-      "publishedAt": "2026-11-21T06:45:00+01:00",
-      "publishedLabel": "21 Nov · 06:45",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "decision",
-      "team": "mclaren",
-      "teamLabel": "McLaren",
-      "drivers": [
-        "LIN",
-        "VER",
-        "LEC"
-      ],
-      "headline": "No further action over safety car delta times",
-      "detail": "Several drivers investigated for exceeding the 2:00.0 time limit between safety car lines during qualifying escaped penalties after the stewards found they were slowing down to avoid impeding others.",
-      "significance": "low",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_covers-on_time_-_corrected",
-      "doc": 43,
-      "title": "Covers-On Time - Corrected",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_covers-on_time_-_corrected.pdf",
-      "publishedAt": "2026-11-21T06:45:00+01:00",
-      "publishedLabel": "21 Nov · 06:45",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "scrutineering",
-      "team": null,
-      "teamLabel": null,
-      "drivers": [],
-      "headline": "Corrected car covers-on schedule issued to teams",
-      "detail": "The FIA race director reminded all teams of the strict deadline to have their cars covered and ready for official seals following qualifying.",
-      "significance": "low",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_infringement_-_qualifying_deleted_lap_times",
-      "doc": 42,
-      "title": "Infringement - Qualifying Deleted Lap Times",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_infringement_-_qualifying_deleted_lap_times.pdf",
-      "publishedAt": "2026-11-21T06:38:00+01:00",
-      "publishedLabel": "21 Nov · 06:38",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "result",
-      "team": "mclaren",
-      "teamLabel": "McLaren",
-      "drivers": [
-        "NOR",
-        "CAM",
-        "HAM"
-      ],
-      "headline": "Multiple qualifying lap times deleted for track limits",
-      "detail": "Several drivers had their lap times deleted during qualifying for exceeding track limits at various corners around the circuit.",
-      "significance": "medium",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_provisional_qualifying_classification",
-      "doc": 40,
-      "title": "Provisional Qualifying Classification",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_provisional_qualifying_classification.pdf",
-      "publishedAt": "2026-11-21T06:20:00+01:00",
-      "publishedLabel": "21 Nov · 06:20",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "result",
-      "team": "mclaren",
-      "teamLabel": "McLaren",
-      "drivers": [
-        "ANT",
-        "VER",
-        "RUS"
-      ],
-      "headline": "Provisional Qualifying Classification",
-      "detail": "Provisional qualifying classification listing the starting order and lap times for the session.",
-      "significance": "high",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_summons_-_car_41_-_alleged_unsafe_release",
-      "doc": 39,
-      "title": "Summons - Car 41 - Alleged Unsafe Release",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_summons_-_car_41_-_alleged_unsafe_release.pdf",
-      "publishedAt": "2026-11-21T05:47:00+01:00",
-      "publishedLabel": "21 Nov · 05:47",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "decision",
-      "team": "racing_bulls",
-      "teamLabel": "Visa Cash App Racing Bulls F1 Team",
-      "drivers": [
-        "LIN"
-      ],
-      "headline": "Summons issued for Visa Cash App Racing Bulls over unsafe release",
-      "detail": "Visa Cash App Racing Bulls team representatives were summoned to the stewards regarding an alleged unsafe release of Arvid Lindblad's car during the session.",
-      "significance": "medium",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_decision_-_alleged_driving_erratically",
-      "doc": 38,
-      "title": "Decision - Alleged Driving Erratically",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_decision_-_alleged_driving_erratically.pdf",
-      "publishedAt": "2026-11-21T05:21:00+01:00",
-      "publishedLabel": "21 Nov · 05:21",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "decision",
-      "team": "red_bull",
-      "teamLabel": "Oracle Red Bull Racing",
-      "drivers": [
-        "VER",
-        "COL"
-      ],
-      "headline": "No further action for Max Verstappen after weaving investigation",
-      "detail": "Max Verstappen and Oracle Red Bull Racing faced no further action following an investigation into weaving movements during Free Practice 3.",
-      "significance": "low",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_infringement_-_car_3_-_erratic_driving_in_turn_14",
-      "doc": 37,
-      "title": "Infringement - Car 3 - Erratic Driving in Turn 14",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_infringement_-_car_3_-_erratic_driving_in_turn_14.pdf",
-      "publishedAt": "2026-11-21T05:09:00+01:00",
-      "publishedLabel": "21 Nov · 05:09",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "penalty",
-      "team": "red_bull",
-      "teamLabel": "Oracle Red Bull Racing",
-      "drivers": [
-        "VER",
-        "RUS"
-      ],
-      "headline": "Max Verstappen given warning for erratic driving and contact",
-      "detail": "Max Verstappen received an official warning after changing direction under braking and making contact with George Russell during Free Practice 3.",
-      "significance": "medium",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_infringement_-_car_23_-_erratic_driving_in_turn_17",
-      "doc": 36,
-      "title": "Infringement - Car 23 - Erratic Driving in Turn 17",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_infringement_-_car_23_-_erratic_driving_in_turn_17.pdf",
-      "publishedAt": "2026-11-21T05:04:00+01:00",
-      "publishedLabel": "21 Nov · 05:04",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "decision",
-      "team": "williams",
-      "teamLabel": "Atlassian Williams F1 Team",
-      "drivers": [
-        "ALB"
-      ],
-      "headline": "Alexander Albon receives reprimand for erratic driving",
-      "detail": "Alexander Albon received a driving reprimand after weaving to build tyre temperature and inadvertently blocking a faster car at Turn 17 during Free Practice 3.",
-      "significance": "medium",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_infringement_-_free_practice_3_deleted_lap_times_-_double_yellow_flags",
-      "doc": 35,
-      "title": "Infringement - Free Practice 3 Deleted Lap Times - Double Yellow Flags",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_infringement_-_free_practice_3_deleted_lap_times_-_double_yellow_flags.pdf",
-      "publishedAt": "2026-11-21T04:47:00+01:00",
-      "publishedLabel": "21 Nov · 04:47",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "decision",
-      "team": "audi",
-      "teamLabel": "Audi Revolut F1 Team",
-      "drivers": [
-        "BOR",
-        "HUL"
-      ],
-      "headline": "Audi drivers lose practice lap times for double yellows",
-      "detail": "Gabriel Bortoleto and Nico Hulkenberg had their practice lap times deleted for driving through a double waved yellow flag sector.",
-      "significance": "low",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_infringement_-_free_practice_3_deleted_lap_times",
-      "doc": 34,
-      "title": "Infringement - Free Practice 3 Deleted Lap Times",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_infringement_-_free_practice_3_deleted_lap_times.pdf",
-      "publishedAt": "2026-11-21T04:47:00+01:00",
-      "publishedLabel": "21 Nov · 04:47",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "decision",
-      "team": "mclaren",
-      "teamLabel": "McLaren",
-      "drivers": [
-        "HAM",
-        "LIN",
-        "CAM"
-      ],
-      "headline": "Multiple drivers lose practice lap times for track limits",
-      "detail": "Several drivers had their lap times deleted during Free Practice 3 for exceeding track limits across various turns.",
-      "significance": "low",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_summons_-_car_63_-_alleged_incident_with_car_3",
-      "doc": 32,
-      "title": "Summons - Car 63 - Alleged incident with car 3",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_summons_-_car_63_-_alleged_incident_with_car_3.pdf",
-      "publishedAt": "2026-11-21T02:46:00+01:00",
-      "publishedLabel": "21 Nov · 02:46",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "decision",
-      "team": "mercedes",
-      "teamLabel": "Mercedes-AMG PETRONAS F1 Team",
-      "drivers": [
-        "RUS"
-      ],
-      "headline": "George Russell summoned by stewards over Turn 14 incident",
-      "detail": "George Russell and a Mercedes team representative were summoned to see the stewards regarding an alleged driving infringement with Max Verstappen at Turn 14.",
-      "significance": "medium",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_free_practice_3_classification",
-      "doc": 33,
-      "title": "Free Practice 3 Classification",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_free_practice_3_classification.pdf",
-      "publishedAt": "2026-11-21T02:46:00+01:00",
-      "publishedLabel": "21 Nov · 02:46",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "result",
-      "team": "mclaren",
-      "teamLabel": "McLaren",
-      "drivers": [
-        "RUS",
-        "ANT",
-        "NOR"
-      ],
-      "headline": "George Russell tops final practice in Las Vegas",
-      "detail": "George Russell led the final practice session for Mercedes ahead of teammate Kimi Antonelli and McLaren's Lando Norris.",
-      "significance": "low",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_summons_-_car_3_-_alleged_incident_with_car_63",
-      "doc": 31,
-      "title": "Summons - Car 3 - Alleged incident with car 63",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_summons_-_car_3_-_alleged_incident_with_car_63.pdf",
-      "publishedAt": "2026-11-21T02:44:00+01:00",
-      "publishedLabel": "21 Nov · 02:44",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "decision",
-      "team": "red_bull",
-      "teamLabel": "Oracle Red Bull Racing",
-      "drivers": [
-        "VER"
-      ],
-      "headline": "Verstappen summoned for Turn 14 incident",
-      "detail": "Max Verstappen and a Red Bull team representative must report to the stewards regarding an alleged incident with car 63 at Turn 14.",
-      "significance": "medium",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_summons_-_car_23_-_alleged_erratic_driving_in_turn_17",
-      "doc": 30,
-      "title": "Summons - Car 23 - Alleged erratic driving in turn 17",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_summons_-_car_23_-_alleged_erratic_driving_in_turn_17.pdf",
-      "publishedAt": "2026-11-21T02:33:00+01:00",
-      "publishedLabel": "21 Nov · 02:33",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "decision",
-      "team": "williams",
-      "teamLabel": "Atlassian Williams F1 Team",
-      "drivers": [
-        "ALB"
-      ],
-      "headline": "Albon summoned for alleged erratic driving",
-      "detail": "Alexander Albon and a Williams representative are summoned by the stewards to discuss alleged erratic driving at Turn 17.",
-      "significance": "medium",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_summons_-_car_3_-_alleged_erratic_driving_in_turn_16",
-      "doc": 29,
-      "title": "Summons - Car 3 - Alleged erratic driving in turn 16",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_summons_-_car_3_-_alleged_erratic_driving_in_turn_16.pdf",
-      "publishedAt": "2026-11-21T02:32:00+01:00",
-      "publishedLabel": "21 Nov · 02:32",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "decision",
-      "team": "red_bull",
-      "teamLabel": "Oracle Red Bull Racing",
-      "drivers": [
-        "VER"
-      ],
-      "headline": "Verstappen summoned for alleged erratic driving",
-      "detail": "Max Verstappen and a Red Bull representative must see the stewards regarding an alleged erratic driving incident at Turn 16.",
-      "significance": "medium",
       "source": "ai"
     }
   ]
