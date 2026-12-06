@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T02:26:02.329Z",
+  "generatedAt": "2026-12-06T01:40:19.877Z",
   "event": {
     "name": "Abu Dhabi Grand Prix",
     "round": 23,
@@ -8,34 +8,350 @@
     "date": "2026-12-06"
   },
   "sourceUrl": "https://www.fia.com/documents/decision-documents/event/Abu%20Dhabi%20Grand%20Prix",
-  "latestPublishedAt": "2026-12-04T17:21:00+01:00",
+  "latestPublishedAt": "2026-12-05T19:36:00+01:00",
   "model": "gemini-3.5-flash-lite",
-  "read": "Ahead of the Abu Dhabi Grand Prix, stewards have handed out driving reprimands to Aston Martin's Lance Stroll and Alpine's Pierre Gasly for practice impeding incidents. Meanwhile, Audi's Nico Hulkenberg was fined for a pit lane speeding infraction in FP1, and Mercedes utilized a permitted curfew exception ahead of the weekend's sessions.",
+  "read": "As the grid lines up for the Abu Dhabi Grand Prix, stewards have been busy addressing practice incidents, issuing a €5,000 fine to Haas for an unsafe release involving Oliver Bearman and Max Verstappen, alongside driving reprimands for Lance Stroll and Pierre Gasly for impeding. Meanwhile, multiple lap times were deleted during practice and qualifying due to track limits and yellow flag violations, though Oscar Piastri escaped penalty for safety car delta infringements.",
   "readSource": "ai",
-  "readCoveredAt": "2026-12-04T17:21:00+01:00",
+  "readCoveredAt": "2026-12-05T19:36:00+01:00",
   "teams": [
+    {
+      "team": "TGR Haas F1 Team",
+      "flag": "penalty",
+      "note": "Fined €5,000 for an unsafe pit lane release of Oliver Bearman into the path of Max Verstappen."
+    },
     {
       "team": "Aston Martin Aramco F1 Team",
       "flag": "penalty",
-      "note": "Lance Stroll received a driving reprimand for impeding Oscar Piastri in FP2."
+      "note": "Lance Stroll received a driving reprimand for impeding Oscar Piastri during Free Practice 2."
     },
     {
       "team": "BWT Alpine F1 Team",
       "flag": "penalty",
-      "note": "Pierre Gasly received a driving reprimand for impeding Nico Hulkenberg."
+      "note": "Pierre Gasly handed a driving reprimand for impeding Nico Hulkenberg."
     },
     {
-      "team": "Audi Revolut F1 Team",
-      "flag": "penalty",
-      "note": "Nico Hulkenberg received a €600 fine for pit lane speeding in FP1."
-    },
-    {
-      "team": "Mercedes-AMG PETRONAS Formula One Team",
+      "team": "Mercedes",
       "flag": "info",
-      "note": "Team personnel used their third of six allowed individual curfew exceptions with no penalties."
+      "note": "Had multiple lap times deleted for track limits and yellow flag violations during sessions."
+    },
+    {
+      "team": "McLaren Mastercard F1 Team",
+      "flag": "info",
+      "note": "Oscar Piastri investigated but cleared over safety car delta times following appropriate slowing."
     }
   ],
   "documents": [
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_provisional_starting_grid",
+      "doc": 44,
+      "title": "Provisional Starting Grid",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_provisional_starting_grid.pdf",
+      "publishedAt": "2026-12-05T19:36:00+01:00",
+      "publishedLabel": "05 Dec · 19:36",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "result",
+      "team": "mclaren",
+      "teamLabel": "McLaren",
+      "drivers": [
+        "HAD",
+        "RUS",
+        "PIA"
+      ],
+      "headline": "Provisional starting grid issued for the Grand Prix",
+      "detail": "The provisional starting grid has been published, showing the lineup for the race start.",
+      "significance": "medium",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_final_qualifying_classification",
+      "doc": 43,
+      "title": "Final Qualifying Classification",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_final_qualifying_classification.pdf",
+      "publishedAt": "2026-12-05T19:35:00+01:00",
+      "publishedLabel": "05 Dec · 19:35",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "result",
+      "team": "mclaren",
+      "teamLabel": "McLaren",
+      "drivers": [
+        "HAD",
+        "ANT",
+        "RUS"
+      ],
+      "headline": "Final qualifying classification published after session",
+      "detail": "The official qualifying classification details the final positions and lap times set during the session.",
+      "significance": "medium",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_fp3_and_qualifying_scrutineering",
+      "doc": 42,
+      "title": "FP3 and Qualifying Scrutineering",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_fp3_and_qualifying_scrutineering.pdf",
+      "publishedAt": "2026-12-05T19:30:00+01:00",
+      "publishedLabel": "05 Dec · 19:30",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "scrutineering",
+      "team": null,
+      "teamLabel": null,
+      "drivers": [
+        "STR"
+      ],
+      "headline": "Technical delegate report following FP3 and qualifying scrutineering",
+      "detail": "Routine technical checks were performed on the cars during Free Practice 3 and qualifying to ensure compliance.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_infringement_-_qualifying_deleted_lap_times",
+      "doc": 41,
+      "title": "Infringement - Qualifying Deleted Lap Times",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_qualifying_deleted_lap_times.pdf",
+      "publishedAt": "2026-12-05T16:55:00+01:00",
+      "publishedLabel": "05 Dec · 16:55",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "decision",
+      "team": "mercedes",
+      "teamLabel": "Mercedes",
+      "drivers": [
+        "STR",
+        "CAM",
+        "ANT"
+      ],
+      "headline": "Qualifying lap times deleted for track limits violations",
+      "detail": "Several drivers had their lap times deleted after exceeding track limits during the qualifying session.",
+      "significance": "medium",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_decision_-_qualifying_sc2-sc1_times",
+      "doc": 40,
+      "title": "Decision - Qualifying SC2-SC1 Times",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_decision_-_qualifying_sc2-sc1_times.pdf",
+      "publishedAt": "2026-12-05T16:50:00+01:00",
+      "publishedLabel": "05 Dec · 16:50",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "decision",
+      "team": "mclaren",
+      "teamLabel": "McLaren Mastercard F1 Team",
+      "drivers": [
+        "PIA"
+      ],
+      "headline": "No further action for Oscar Piastri over delta times",
+      "detail": "Oscar Piastri was investigated for exceeding the time limit between safety car lines, but no penalty was given because he slowed down appropriately to avoid impeding others.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_infringement_-_car_87_-_unsafe_release",
+      "doc": 39,
+      "title": "Infringement - Car 87 - Unsafe release",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_car_87_-_unsafe_release.pdf",
+      "publishedAt": "2026-12-05T16:44:00+01:00",
+      "publishedLabel": "05 Dec · 16:44",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "penalty",
+      "team": "haas",
+      "teamLabel": "TGR Haas F1 Team",
+      "drivers": [
+        "BEA",
+        "VER"
+      ],
+      "headline": "Haas fined for unsafe release into Max Verstappen's path",
+      "detail": "TGR Haas F1 Team received a €5,000 fine after releasing Oliver Bearman directly into the path of Max Verstappen in the pit lane during qualifying.",
+      "significance": "high",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_covers-on_time",
+      "doc": 38,
+      "title": "Covers-On Time",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_covers-on_time.pdf",
+      "publishedAt": "2026-12-05T16:28:00+01:00",
+      "publishedLabel": "05 Dec · 16:28",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "other",
+      "team": null,
+      "teamLabel": null,
+      "drivers": [],
+      "headline": "Car covers-on deadline announced for qualifying session",
+      "detail": "Teams were reminded of the deadline to cover cars and prepare them for FIA seals ahead of qualifying.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_provisional_qualifying_classification",
+      "doc": 37,
+      "title": "Provisional Qualifying Classification",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_provisional_qualifying_classification.pdf",
+      "publishedAt": "2026-12-05T16:20:00+01:00",
+      "publishedLabel": "05 Dec · 16:20",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "result",
+      "team": "mclaren",
+      "teamLabel": "McLaren",
+      "drivers": [
+        "HAD",
+        "ANT",
+        "RUS"
+      ],
+      "headline": "Provisional qualifying classification for the Abu Dhabi Grand Prix.",
+      "detail": "Official qualifying results showing grid positions as drivers set their fastest laps ahead of the race.",
+      "significance": "high",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_summons_-_car_3_-_alleged_unsafe_release_by_car_87",
+      "doc": 36,
+      "title": "Summons - Car 3 - Alleged unsafe release by Car 87",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_summons_-_car_3_-_alleged_unsafe_release_by_car_87.pdf",
+      "publishedAt": "2026-12-05T15:59:00+01:00",
+      "publishedLabel": "05 Dec · 15:59",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "decision",
+      "team": "red_bull",
+      "teamLabel": "Oracle Red Bull Racing",
+      "drivers": [
+        "VER"
+      ],
+      "headline": "Summons issued regarding pit lane incident with Max Verstappen",
+      "detail": "Garry Connelly Mathieu Remmerie Vitantonio Liuzzi Mohammed Al Hashmi",
+      "significance": "high",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_summons_-_car_87_-_alleged_unsafe_release",
+      "doc": 35,
+      "title": "Summons - Car 87 - Alleged unsafe release",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_summons_-_car_87_-_alleged_unsafe_release.pdf",
+      "publishedAt": "2026-12-05T15:59:00+01:00",
+      "publishedLabel": "05 Dec · 15:59",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "decision",
+      "team": "haas",
+      "teamLabel": "TGR Haas F1 Team",
+      "drivers": [
+        "BEA"
+      ],
+      "headline": "Summons issued to Haas regarding pit lane release",
+      "detail": "TGR Haas F1 Team representatives were summoned to the stewards to investigate an alleged unsafe release involving Oliver Bearman.",
+      "significance": "high",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_infringement_-_free_practice_3_deleted_lap_times",
+      "doc": 34,
+      "title": "Infringement - Free Practice 3 Deleted Lap Times",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_free_practice_3_deleted_lap_times.pdf",
+      "publishedAt": "2026-12-05T13:06:00+01:00",
+      "publishedLabel": "05 Dec · 13:06",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "decision",
+      "team": "mclaren",
+      "teamLabel": "McLaren",
+      "drivers": [
+        "HAM",
+        "ALO",
+        "HUL"
+      ],
+      "headline": "Free practice lap times deleted for track limits breaches",
+      "detail": "Multiple drivers had their lap times deleted during Free Practice 3 after straying outside track limits at various turns.",
+      "significance": "medium",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_infringement_-_free_practice_3_deleted_lap_times_-_double_yellow_flags",
+      "doc": 33,
+      "title": "Infringement - Free Practice 3 Deleted Lap Times - Double Yellow Flags",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_free_practice_3_deleted_lap_times_-_double_yellow_flags.pdf",
+      "publishedAt": "2026-12-05T13:01:00+01:00",
+      "publishedLabel": "05 Dec · 13:01",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "decision",
+      "team": "haas",
+      "teamLabel": "Haas",
+      "drivers": [
+        "BOR",
+        "BEA",
+        "HUL"
+      ],
+      "headline": "Free practice lap times deleted for yellow flag infringements",
+      "detail": "Several drivers had their lap times deleted after passing through double waved yellow flags during Free Practice 3.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_free_practice_3_classification",
+      "doc": 32,
+      "title": "Free Practice 3 Classification",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_free_practice_3_classification.pdf",
+      "publishedAt": "2026-12-05T12:46:00+01:00",
+      "publishedLabel": "05 Dec · 12:46",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "result",
+      "team": "mclaren",
+      "teamLabel": "McLaren",
+      "drivers": [
+        "NOR",
+        "RUS",
+        "PIA"
+      ],
+      "headline": "Free Practice 3 classification from the Abu Dhabi Grand Prix.",
+      "detail": "Lando Norris led the final practice session ahead of George Russell and Oscar Piastri.",
+      "significance": "medium",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_race_directors_competition_notes_v2",
+      "doc": 31,
+      "title": "Race Director's Competition Notes V2",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_race_directors_competition_notes_v2.pdf",
+      "publishedAt": "2026-12-05T09:37:00+01:00",
+      "publishedLabel": "05 Dec · 09:37",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "briefing",
+      "team": null,
+      "teamLabel": null,
+      "drivers": [],
+      "headline": "Updated Race Director's competition notes issued for teams.",
+      "detail": "The race director released updated instructions regarding lap time limits and track procedures for the weekend.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_curfew_period_3",
+      "doc": 30,
+      "title": "Curfew Period 3",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_curfew_period_3.pdf",
+      "publishedAt": "2026-12-05T08:52:00+01:00",
+      "publishedLabel": "05 Dec · 08:52",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "scrutineering",
+      "team": "mclaren",
+      "teamLabel": "McLaren",
+      "drivers": [],
+      "headline": "Teams used final permitted curfew exemption without penalty.",
+      "detail": "Personnel from McLaren, Red Bull, RB, and Aston Martin worked overnight using their final allowed exception.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_post-qualifying_procedure",
+      "doc": 29,
+      "title": "Post-Qualifying Procedure",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_post-qualifying_procedure.pdf",
+      "publishedAt": "2026-12-05T08:47:00+01:00",
+      "publishedLabel": "05 Dec · 08:47",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "other",
+      "team": null,
+      "teamLabel": null,
+      "drivers": [],
+      "headline": "Instructions for post-qualifying interviews and parc ferme procedures",
+      "detail": "The FIA outlines the routine process for weighing the top three drivers and conducting post-qualifying interviews in the pit lane.",
+      "significance": "low",
+      "source": "ai"
+    },
     {
       "id": "2026_abu_dhabi_grand_prix_-_infringement_-_free_practice_2_deleted_lap_times",
       "doc": 28,
@@ -153,6 +469,27 @@
       "source": "ai"
     },
     {
+      "id": "2026_abu_dhabi_grand_prix_-_free_practice_2_classification",
+      "doc": 22,
+      "title": "Free Practice 2 Classification",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_free_practice_2_classification.pdf",
+      "publishedAt": "2026-12-04T15:24:00+01:00",
+      "publishedLabel": "04 Dec · 15:24",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "result",
+      "team": "mclaren",
+      "teamLabel": "McLaren",
+      "drivers": [
+        "NOR",
+        "VER",
+        "RUS"
+      ],
+      "headline": "Norris Tops Free Practice 2 Timesheet",
+      "detail": "Lando Norris set the fastest time in FP2 for McLaren, edging out Max Verstappen and George Russell.",
+      "significance": "low",
+      "source": "ai"
+    },
+    {
       "id": "2026_abu_dhabi_grand_prix_-_summons_-_car_18_-_alleged_impeding_of_car_81",
       "doc": 21,
       "title": "Summons - Car 18 - Alleged impeding of Car 81",
@@ -211,27 +548,6 @@
       "source": "ai"
     },
     {
-      "id": "2026_abu_dhabi_grand_prix_-_free_practice_2_classification",
-      "doc": 22,
-      "title": "Free Practice 2 Classification",
-      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_free_practice_2_classification.pdf",
-      "publishedAt": "2026-12-04T15:24:00+01:00",
-      "publishedLabel": "04 Dec · 15:24",
-      "eventName": "Abu Dhabi Grand Prix",
-      "impact": "result",
-      "team": "mclaren",
-      "teamLabel": "McLaren",
-      "drivers": [
-        "NOR",
-        "VER",
-        "RUS"
-      ],
-      "headline": "Norris Tops Free Practice 2 Timesheet",
-      "detail": "Lando Norris set the fastest time in FP2 for McLaren, edging out Max Verstappen and George Russell.",
-      "significance": "low",
-      "source": "ai"
-    },
-    {
       "id": "2026_abu_dhabi_grand_prix_-_summons_-_car_10_-_alleged_impeding_of_car_27",
       "doc": 18,
       "title": "Summons - Car 10 - Alleged impeding of Car 27",
@@ -270,25 +586,6 @@
       "source": "ai"
     },
     {
-      "id": "2026_abu_dhabi_grand_prix_-_infringement_-_car_27_-_pit_lane_speeding",
-      "doc": 15,
-      "title": "Infringement - Car 27 - Pit Lane Speeding",
-      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_car_27_-_pit_lane_speeding.pdf",
-      "publishedAt": "2026-12-04T11:48:00+01:00",
-      "publishedLabel": "04 Dec · 11:48",
-      "eventName": "Abu Dhabi Grand Prix",
-      "impact": "penalty",
-      "team": "audi",
-      "teamLabel": "Audi Revolut F1 Team",
-      "drivers": [
-        "HUL"
-      ],
-      "headline": "Hulkenberg Fined for Pit Lane Speeding in FP1",
-      "detail": "Audi driver Nico Hulkenberg received a €600 fine after exceeding the pit lane speed limit during Free Practice 1.",
-      "significance": "medium",
-      "source": "ai"
-    },
-    {
       "id": "2026_abu_dhabi_grand_prix_-_free_practice_1_classification",
       "doc": 16,
       "title": "Free Practice 1 Classification",
@@ -307,6 +604,25 @@
       "headline": "Verstappen Leads Opening Practice Session",
       "detail": "Max Verstappen set the pace in Free Practice 1 for Red Bull, leading Charles Leclerc and Lewis Hamilton.",
       "significance": "low",
+      "source": "ai"
+    },
+    {
+      "id": "2026_abu_dhabi_grand_prix_-_infringement_-_car_27_-_pit_lane_speeding",
+      "doc": 15,
+      "title": "Infringement - Car 27 - Pit Lane Speeding",
+      "url": "https://www.fia.com/system/files/decision-document/2026_abu_dhabi_grand_prix_-_infringement_-_car_27_-_pit_lane_speeding.pdf",
+      "publishedAt": "2026-12-04T11:48:00+01:00",
+      "publishedLabel": "04 Dec · 11:48",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "penalty",
+      "team": "audi",
+      "teamLabel": "Audi Revolut F1 Team",
+      "drivers": [
+        "HUL"
+      ],
+      "headline": "Hulkenberg Fined for Pit Lane Speeding in FP1",
+      "detail": "Audi driver Nico Hulkenberg received a €600 fine after exceeding the pit lane speed limit during Free Practice 1.",
+      "significance": "medium",
       "source": "ai"
     },
     {
@@ -1418,316 +1734,6 @@
       "headline": "Final race classification for the Las Vegas Grand Prix",
       "detail": "The final results are confirmed for the Las Vegas Grand Prix, with Max Verstappen taking the win.",
       "significance": "low",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_infringement_-_car_6_-_driving_unnecessarily_slowly",
-      "doc": 64,
-      "title": "Infringement - Car 6 - Driving unnecessarily slowly",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_infringement_-_car_6_-_driving_unnecessarily_slowly.pdf",
-      "publishedAt": "2026-11-22T09:11:00+01:00",
-      "publishedLabel": "22 Nov · 09:11",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "penalty",
-      "team": "red_bull",
-      "teamLabel": "Oracle Red Bull Racing",
-      "drivers": [
-        "HAD"
-      ],
-      "headline": "Isack Hadjar receives ten-second penalty for slow driving",
-      "detail": "Isack Hadjar was penalized for driving unnecessarily slowly under the Safety Car to help his team with a pit stop.",
-      "significance": "high",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_race_scrutineering",
-      "doc": 63,
-      "title": "Race Scrutineering",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_race_scrutineering.pdf",
-      "publishedAt": "2026-11-22T08:33:00+01:00",
-      "publishedLabel": "22 Nov · 08:33",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "scrutineering",
-      "team": "mclaren",
-      "teamLabel": "McLaren",
-      "drivers": [
-        "PIA",
-        "NOR",
-        "RUS"
-      ],
-      "headline": "Technical delegate report on post-race car inspections",
-      "detail": "The FIA conducted standard post-race weight and technical checks on several cars to ensure compliance with regulations.",
-      "significance": "low",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_infringement_-_race_deleted_lap_times",
-      "doc": 62,
-      "title": "Infringement - Race Deleted Lap Times",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_infringement_-_race_deleted_lap_times.pdf",
-      "publishedAt": "2026-11-22T08:28:00+01:00",
-      "publishedLabel": "22 Nov · 08:28",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "decision",
-      "team": "mercedes",
-      "teamLabel": "Mercedes",
-      "drivers": [
-        "HUL",
-        "HAM",
-        "HAD"
-      ],
-      "headline": "Multiple drivers penalized for exceeding track limits during race",
-      "detail": "Several drivers had their lap times deleted for failing to keep their cars within track boundaries at various corners.",
-      "significance": "low",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_infringement_-_car_11_-_causing_a_collision_with_car_51",
-      "doc": 61,
-      "title": "Infringement - Car 11 - Causing a collision with Car 51",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_infringement_-_car_11_-_causing_a_collision_with_car_51.pdf",
-      "publishedAt": "2026-11-22T08:16:00+01:00",
-      "publishedLabel": "22 Nov · 08:16",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "penalty",
-      "team": "cadillac",
-      "teamLabel": "Cadillac Formula 1 Team",
-      "drivers": [
-        "PER"
-      ],
-      "headline": "Sergio Perez receives a five-place grid penalty",
-      "detail": "Sergio Perez has been given a five-place grid penalty for the next race after causing a collision with Rafael Camara during the race.",
-      "significance": "high",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_infringement_-_car_16_-_causing_a_collision_with_car_44",
-      "doc": 60,
-      "title": "Infringement - Car 16 - Causing a collision with Car 44",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_infringement_-_car_16_-_causing_a_collision_with_car_44.pdf",
-      "publishedAt": "2026-11-22T07:11:00+01:00",
-      "publishedLabel": "22 Nov · 07:11",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "penalty",
-      "team": "ferrari",
-      "teamLabel": "Scuderia Ferrari HP",
-      "drivers": [
-        "LEC"
-      ],
-      "headline": "Charles Leclerc given ten-second time penalty",
-      "detail": "Ferrari driver Charles Leclerc was handed a 10-second time penalty for causing a collision with Lewis Hamilton at Turn 7 during the race.",
-      "significance": "medium",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_provisional_race_classification",
-      "doc": 59,
-      "title": "Provisional Race Classification",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_provisional_race_classification.pdf",
-      "publishedAt": "2026-11-22T06:51:00+01:00",
-      "publishedLabel": "22 Nov · 06:51",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "result",
-      "team": "mclaren",
-      "teamLabel": "McLaren",
-      "drivers": [
-        "VER",
-        "NOR",
-        "PIA"
-      ],
-      "headline": "Provisional race classification published after grand prix",
-      "detail": "The official finishing order for the race was released, with Max Verstappen taking victory ahead of Lando Norris and Oscar Piastri.",
-      "significance": "high",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_summons_-_incident_between_car_63_and_car_6",
-      "doc": 58,
-      "title": "Summons - Incident between Car 63 and Car 6",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_summons_-_incident_between_car_63_and_car_6.pdf",
-      "publishedAt": "2026-11-22T06:45:00+01:00",
-      "publishedLabel": "22 Nov · 06:45",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "decision",
-      "team": "mercedes",
-      "teamLabel": "Mercedes-AMG PETRONAS F1 Team",
-      "drivers": [
-        "RUS"
-      ],
-      "headline": "Mercedes summoned over alleged rule breach",
-      "detail": "A Mercedes team representative was summoned to the stewards regarding an alleged incident involving George Russell and Isack Hadjar.",
-      "significance": "medium",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_summons_-_incident_between_car_6_and_car_63",
-      "doc": 57,
-      "title": "Summons - Incident between Car 6 and Car 63",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_summons_-_incident_between_car_6_and_car_63.pdf",
-      "publishedAt": "2026-11-22T06:37:00+01:00",
-      "publishedLabel": "22 Nov · 06:37",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "decision",
-      "team": "red_bull",
-      "teamLabel": "Oracle Red Bull Racing",
-      "drivers": [
-        "HAD"
-      ],
-      "headline": "Red Bull summoned over incident with Russell",
-      "detail": "Red Bull driver Isack Hadjar and a team representative were summoned by the stewards to discuss an alleged infraction involving George Russell.",
-      "significance": "medium",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_summons_-_car_51_-_alleged_causing_a_collision_with_car_11",
-      "doc": 56,
-      "title": "Summons - Car 51 - Alleged causing a collision with Car 11",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_summons_-_car_51_-_alleged_causing_a_collision_with_car_11.pdf",
-      "publishedAt": "2026-11-22T06:36:00+01:00",
-      "publishedLabel": "22 Nov · 06:36",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "decision",
-      "team": "haas",
-      "teamLabel": "TGR Haas F1 Team",
-      "drivers": [],
-      "headline": "Rafael Camara summoned over Perez collision",
-      "detail": "Haas driver Rafael Camara and a team representative were summoned to investigate a collision with Sergio Perez at Turn 14.",
-      "significance": "medium",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_summons_-_car_11_-_alleged_causing_a_collision_with_car_51",
-      "doc": 55,
-      "title": "Summons - Car 11 - Alleged causing a collision with Car 51",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_summons_-_car_11_-_alleged_causing_a_collision_with_car_51.pdf",
-      "publishedAt": "2026-11-22T06:35:00+01:00",
-      "publishedLabel": "22 Nov · 06:35",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "decision",
-      "team": "cadillac",
-      "teamLabel": "Cadillac Formula 1 Team",
-      "drivers": [
-        "PER"
-      ],
-      "headline": "Sergio Perez summoned for alleged collision with Rafael Camara",
-      "detail": "Sergio Perez and his team must meet with stewards to discuss an alleged collision with Rafael Camara.",
-      "significance": "medium",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_infringement_-_car_44_-_leaving_the_track_and_gaining_an_advantage",
-      "doc": 54,
-      "title": "Infringement - Car 44 - Leaving the track and gaining an advantage",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_infringement_-_car_44_-_leaving_the_track_and_gaining_an_advantage.pdf",
-      "publishedAt": "2026-11-22T06:25:00+01:00",
-      "publishedLabel": "22 Nov · 06:25",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "penalty",
-      "team": "ferrari",
-      "teamLabel": "Scuderia Ferrari HP",
-      "drivers": [
-        "HAM"
-      ],
-      "headline": "Lewis Hamilton receives ten-second penalty for leaving track",
-      "detail": "Lewis Hamilton was penalized for leaving the track and gaining a lasting advantage while defending against Lando Norris.",
-      "significance": "high",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_final_starting_grid",
-      "doc": 53,
-      "title": "Final Starting Grid",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_final_starting_grid.pdf",
-      "publishedAt": "2026-11-22T04:00:00+01:00",
-      "publishedLabel": "22 Nov · 04:00",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "result",
-      "team": "haas",
-      "teamLabel": "Haas F1 Team",
-      "drivers": [
-        "VER",
-        "NOR",
-        "LIN"
-      ],
-      "headline": "Final starting grid confirmed for Las Vegas Grand Prix",
-      "detail": "The final starting grid is set, featuring grid penalties for Oscar Piastri, Carlos Sainz, and Kimi Antonelli due to power unit changes.",
-      "significance": "high",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_parts_and_parameters_been_replaced_and_or_changed_during_parc_ferme",
-      "doc": 52,
-      "title": "Parts and Parameters been replaced and or changed during Parc Ferme",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_parts_and_parameters_been_replaced_and_or_changed_during_parc_ferme.pdf",
-      "publishedAt": "2026-11-22T03:52:00+01:00",
-      "publishedLabel": "22 Nov · 03:52",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "scrutineering",
-      "team": "mclaren",
-      "teamLabel": "McLaren",
-      "drivers": [
-        "PIA",
-        "RUS",
-        "VER"
-      ],
-      "headline": "Technical delegate reports various car part replacements under parc ferme",
-      "detail": "Several teams replaced components like gearboxes, wings, and sensors under parc ferme conditions with FIA approval.",
-      "significance": "medium",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_post-race_procedure",
-      "doc": 51,
-      "title": "Post-Race Procedure",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_post-race_procedure.pdf",
-      "publishedAt": "2026-11-21T23:49:00+01:00",
-      "publishedLabel": "21 Nov · 23:49",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "other",
-      "team": null,
-      "teamLabel": null,
-      "drivers": [],
-      "headline": "FIA outlines post-race interview and podium ceremony procedures",
-      "detail": "The FIA provided instructions for drivers regarding weighing, parc ferme access, and podium ceremony protocols.",
-      "significance": "low",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_pre-race_procedure",
-      "doc": 50,
-      "title": "Pre-Race Procedure",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_pre-race_procedure.pdf",
-      "publishedAt": "2026-11-21T23:47:00+01:00",
-      "publishedLabel": "21 Nov · 23:47",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "briefing",
-      "team": null,
-      "teamLabel": null,
-      "drivers": [],
-      "headline": "Pre-race protocol and national anthem timing requirements issued",
-      "detail": "The media delegate outlined the strict schedule and dress code for drivers ahead of the national anthem.",
-      "significance": "low",
-      "source": "ai"
-    },
-    {
-      "id": "2026_las_vegas_grand_prix_-_provisional_starting_grid",
-      "doc": 49,
-      "title": "Provisional Starting Grid",
-      "url": "https://www.fia.com/system/files/decision-document/2026_las_vegas_grand_prix_-_provisional_starting_grid.pdf",
-      "publishedAt": "2026-11-21T08:45:00+01:00",
-      "publishedLabel": "21 Nov · 08:45",
-      "eventName": "Las Vegas Grand Prix",
-      "impact": "result",
-      "team": "haas",
-      "teamLabel": "Haas F1 Team",
-      "drivers": [
-        "VER",
-        "NOR",
-        "LIN"
-      ],
-      "headline": "Provisional starting grid confirmed following qualifying and penalties",
-      "detail": "Max Verstappen starts on pole, while several drivers serve grid drops for power unit changes.",
-      "significance": "high",
       "source": "ai"
     }
   ]
