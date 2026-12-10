@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T04:46:04.699Z",
+  "generatedAt": "2026-12-10T08:50:10.735Z",
   "event": {
     "name": "Abu Dhabi Grand Prix",
     "round": 23,
@@ -8,44 +8,73 @@
     "date": "2026-12-06"
   },
   "sourceUrl": "https://www.fia.com/documents/decision-documents/event/Abu%20Dhabi%20Grand%20Prix",
-  "latestPublishedAt": "2026-12-06T19:55:00+01:00",
+  "latestPublishedAt": "2026-12-09T11:45:00+01:00",
   "model": "gemini-3.5-flash-lite",
-  "read": "The season finale at Abu Dhabi saw stewards busy with multiple track limits penalties handed out to drivers including Lando Norris, Alexander Albon, Liam Lawson, and Lance Stroll. Lando Norris also picked up a five-second time penalty during the race for leaving the track and gaining an advantage while defending against George Russell. Meanwhile, post-race technical checks confirmed routine compliance across the field as the final championship standings were made official.",
+  "read": "The season finale at Abu Dhabi concluded with post-race technical checks and championship results confirmation following a series of track limits penalties. Stewards also reviewed a Right of Review petition involving McLaren and evaluated various minor on-track incidents.",
   "readSource": "ai",
-  "readCoveredAt": "2026-12-06T19:55:00+01:00",
+  "readCoveredAt": "2026-12-09T11:45:00+01:00",
   "teams": [
     {
       "team": "McLaren Mastercard F1 Team",
       "flag": "penalty",
-      "note": "Lando Norris received a five-second time penalty for leaving the track and gaining an advantage."
+      "note": "Lando Norris received a five-second time penalty for leaving the track and gaining an advantage, plus a Right of Review hearing scheduled by the stewards."
     },
     {
       "team": "Atlassian Williams F1 Team",
       "flag": "penalty",
-      "note": "Alexander Albon handed a five-second time penalty for exceeding track limits."
+      "note": "Alexander Albon picked up a five-second time penalty for exceeding track limits during the race."
     },
     {
       "team": "Visa Cash App Racing Bulls F1 Team",
       "flag": "penalty",
-      "note": "Liam Lawson penalized five seconds for track limits violations."
+      "note": "Liam Lawson was handed a five-second time penalty for exceeding track limits."
     },
     {
       "team": "Aston Martin Aramco F1 Team",
       "flag": "penalty",
-      "note": "Lance Stroll received a five-second time penalty for leaving the track."
+      "note": "Lance Stroll received a five-second time penalty for track limits infractions."
     },
     {
       "team": "BWT Alpine F1 Team",
       "flag": "penalty",
-      "note": "Pierre Gasly received a five-second time penalty for a first-lap collision."
-    },
-    {
-      "team": "TGR Haas F1 Team",
-      "flag": "info",
-      "note": "Rafael Camara cleared of any wrongdoing following investigations into a pit exit incident."
+      "note": "Pierre Gasly was given a five-second time penalty for causing a first-lap collision."
     }
   ],
   "documents": [
+    {
+      "id": "doc_66_-_2026_abu_dhabi_grand_prix_-_summons_-_fia_-_right_of_review_document_62",
+      "doc": null,
+      "title": "<div class=\"field field-name-title-field field-type-text field-label-hidden\"><div class=\"field-items\"><div class=\"field-item even\">DOC 66 -Summons - FIA - Right of Review (Document 62)",
+      "url": "https://www.fia.com/system/files/documents/doc_66_-_2026_abu_dhabi_grand_prix_-_summons_-_fia_-_right_of_review_document_62.pdf",
+      "publishedAt": "2026-12-09T11:45:00+01:00",
+      "publishedLabel": "09 Dec · 11:45",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "decision",
+      "team": "mclaren",
+      "teamLabel": "McLaren Mastercard F1 Team",
+      "drivers": [],
+      "headline": "McLaren summoned for a Right of Review hearing",
+      "detail": "McLaren requested a Right of Review concerning a previous penalty decision involving Car 1. The stewards scheduled a virtual hearing to determine if new evidence is admissible.",
+      "significance": "medium",
+      "source": "ai"
+    },
+    {
+      "id": "doc_65_-_2026_abu_dhabi_grand_prix_-_summons_-_car_1_-_right_of_review_document_62",
+      "doc": null,
+      "title": "<div class=\"field field-name-title-field field-type-text field-label-hidden\"><div class=\"field-items\"><div class=\"field-item even\">DOC 65 - Summons - Car 1 - Right of Review (Document 62)",
+      "url": "https://www.fia.com/system/files/documents/doc_65_-_2026_abu_dhabi_grand_prix_-_summons_-_car_1_-_right_of_review_document_62.pdf",
+      "publishedAt": "2026-12-09T11:30:00+01:00",
+      "publishedLabel": "09 Dec · 11:30",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "decision",
+      "team": "mclaren",
+      "teamLabel": "McLaren Mastercard F1 Team",
+      "drivers": [],
+      "headline": "McLaren summoned for Right of Review regarding Car 1",
+      "detail": "Team representatives must attend a virtual hearing called by the stewards to evaluate McLaren's petition for a Right of Review over Document 62.",
+      "significance": "medium",
+      "source": "ai"
+    },
     {
       "id": "2026_abu_dhabi_grand_prix_-_championship_points",
       "doc": 64,
@@ -1717,44 +1746,6 @@
       "headline": "Antonelli leads Mercedes one-two in Free Practice 2",
       "detail": "Kimi Antonelli set the fastest time in FP2 with a 1:23.077, edging out teammate George Russell in second.",
       "significance": "low",
-      "source": "ai"
-    },
-    {
-      "id": "2026_qatar_grand_prix_-_infringement_-_car_11_-_media_commitment",
-      "doc": 19,
-      "title": "Infringement - Car 11 - Media Commitment",
-      "url": "https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_infringement_-_car_11_-_media_commitment.pdf",
-      "publishedAt": "2026-11-27T17:38:00+01:00",
-      "publishedLabel": "27 Nov · 17:38",
-      "eventName": "Qatar Grand Prix",
-      "impact": "decision",
-      "team": "cadillac",
-      "teamLabel": "Cadillac Formula 1 Team",
-      "drivers": [
-        "PER"
-      ],
-      "headline": "Sergio Perez excused from penalty for late press conference arrival",
-      "detail": "Sergio Perez arrived late to the Thursday press conference due to flight delays and road traffic, but the stewards applied no penalty after accepting his explanation.",
-      "significance": "low",
-      "source": "ai"
-    },
-    {
-      "id": "2026_qatar_grand_prix_-_infringement_-_car_6_-_unsafe_act",
-      "doc": 18,
-      "title": "Infringement - Car 6 - Unsafe act",
-      "url": "https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_infringement_-_car_6_-_unsafe_act.pdf",
-      "publishedAt": "2026-11-27T17:23:00+01:00",
-      "publishedLabel": "27 Nov · 17:23",
-      "eventName": "Qatar Grand Prix",
-      "impact": "penalty",
-      "team": "red_bull",
-      "teamLabel": "Oracle Red Bull Racing",
-      "drivers": [
-        "HAD"
-      ],
-      "headline": "Red Bull fined for unsafe pit release involving Isack Hadjar",
-      "detail": "Oracle Red Bull Racing was fined €30,000 because Isack Hadjar's car was released from the pit box while a mechanic was still removing a cooling blower.",
-      "significance": "medium",
       "source": "ai"
     }
   ]
