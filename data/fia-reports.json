@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T08:50:10.735Z",
+  "generatedAt": "2026-12-11T10:11:30.127Z",
   "event": {
     "name": "Abu Dhabi Grand Prix",
     "round": 23,
@@ -10,42 +10,42 @@
   "sourceUrl": "https://www.fia.com/documents/decision-documents/event/Abu%20Dhabi%20Grand%20Prix",
   "latestPublishedAt": "2026-12-09T11:45:00+01:00",
   "model": "gemini-3.5-flash-lite",
-  "read": "The season finale at Abu Dhabi concluded with post-race technical checks and championship results confirmation following a series of track limits penalties. Stewards also reviewed a Right of Review petition involving McLaren and evaluated various minor on-track incidents.",
+  "read": "The Abu Dhabi season finale concluded with Max Verstappen taking victory, while the stewards were busy issuing post-race time penalties for track limits to Lando Norris, Alexander Albon, Liam Lawson, and Lance Stroll. Meanwhile, McLaren faces an ongoing Right of Review hearing regarding Car 1 following the weekend's events.",
   "readSource": "ai",
   "readCoveredAt": "2026-12-09T11:45:00+01:00",
   "teams": [
     {
       "team": "McLaren Mastercard F1 Team",
       "flag": "penalty",
-      "note": "Lando Norris received a five-second time penalty for leaving the track and gaining an advantage, plus a Right of Review hearing scheduled by the stewards."
+      "note": "Lando Norris handed a five-second time penalty for leaving the track and gaining an advantage; team summoned for a Right of Review hearing."
     },
     {
       "team": "Atlassian Williams F1 Team",
       "flag": "penalty",
-      "note": "Alexander Albon picked up a five-second time penalty for exceeding track limits during the race."
+      "note": "Alexander Albon received a five-second time penalty for track limits."
     },
     {
       "team": "Visa Cash App Racing Bulls F1 Team",
       "flag": "penalty",
-      "note": "Liam Lawson was handed a five-second time penalty for exceeding track limits."
+      "note": "Liam Lawson picked up a five-second time penalty for exceeding track limits."
     },
     {
       "team": "Aston Martin Aramco F1 Team",
       "flag": "penalty",
-      "note": "Lance Stroll received a five-second time penalty for track limits infractions."
+      "note": "Lance Stroll penalised five seconds for track limits."
     },
     {
       "team": "BWT Alpine F1 Team",
       "flag": "penalty",
-      "note": "Pierre Gasly was given a five-second time penalty for causing a first-lap collision."
+      "note": "Pierre Gasly received a five-second time penalty for a first-lap collision."
     }
   ],
   "documents": [
     {
-      "id": "doc_66_-_2026_abu_dhabi_grand_prix_-_summons_-_fia_-_right_of_review_document_62",
+      "id": "doc_66_-_2026_abu_dhabi_grand_prix_-_summons_-_fia_-_right_of_review_document_62_",
       "doc": null,
       "title": "<div class=\"field field-name-title-field field-type-text field-label-hidden\"><div class=\"field-items\"><div class=\"field-item even\">DOC 66 -Summons - FIA - Right of Review (Document 62)",
-      "url": "https://www.fia.com/system/files/documents/doc_66_-_2026_abu_dhabi_grand_prix_-_summons_-_fia_-_right_of_review_document_62.pdf",
+      "url": "https://www.fia.com/system/files/documents/doc_66_-_2026_abu_dhabi_grand_prix_-_summons_-_fia_-_right_of_review_document_62_.pdf",
       "publishedAt": "2026-12-09T11:45:00+01:00",
       "publishedLabel": "09 Dec · 11:45",
       "eventName": "Abu Dhabi Grand Prix",
@@ -54,15 +54,15 @@
       "teamLabel": "McLaren Mastercard F1 Team",
       "drivers": [],
       "headline": "McLaren summoned for a Right of Review hearing",
-      "detail": "McLaren requested a Right of Review concerning a previous penalty decision involving Car 1. The stewards scheduled a virtual hearing to determine if new evidence is admissible.",
-      "significance": "medium",
+      "detail": "McLaren requested a Right of Review regarding a previous stewards decision involving Car 1. The team must attend a virtual hearing to determine admissibility.",
+      "significance": "high",
       "source": "ai"
     },
     {
-      "id": "doc_65_-_2026_abu_dhabi_grand_prix_-_summons_-_car_1_-_right_of_review_document_62",
+      "id": "doc_65_-_2026_abu_dhabi_grand_prix_-_summons_-_car_1_-_right_of_review_document_62_",
       "doc": null,
       "title": "<div class=\"field field-name-title-field field-type-text field-label-hidden\"><div class=\"field-items\"><div class=\"field-item even\">DOC 65 - Summons - Car 1 - Right of Review (Document 62)",
-      "url": "https://www.fia.com/system/files/documents/doc_65_-_2026_abu_dhabi_grand_prix_-_summons_-_car_1_-_right_of_review_document_62.pdf",
+      "url": "https://www.fia.com/system/files/documents/doc_65_-_2026_abu_dhabi_grand_prix_-_summons_-_car_1_-_right_of_review_document_62_.pdf",
       "publishedAt": "2026-12-09T11:30:00+01:00",
       "publishedLabel": "09 Dec · 11:30",
       "eventName": "Abu Dhabi Grand Prix",
@@ -70,9 +70,9 @@
       "team": "mclaren",
       "teamLabel": "McLaren Mastercard F1 Team",
       "drivers": [],
-      "headline": "McLaren summoned for Right of Review regarding Car 1",
-      "detail": "Team representatives must attend a virtual hearing called by the stewards to evaluate McLaren's petition for a Right of Review over Document 62.",
-      "significance": "medium",
+      "headline": "McLaren team summoned over Car 1 review request",
+      "detail": "McLaren representatives are summoned to a virtual hearing regarding their petition for a Right of Review concerning Car 1.",
+      "significance": "high",
       "source": "ai"
     },
     {
