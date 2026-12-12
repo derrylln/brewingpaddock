@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T10:11:30.127Z",
+  "generatedAt": "2026-12-12T10:32:11.592Z",
   "event": {
     "name": "Abu Dhabi Grand Prix",
     "round": 23,
@@ -8,39 +8,56 @@
     "date": "2026-12-06"
   },
   "sourceUrl": "https://www.fia.com/documents/decision-documents/event/Abu%20Dhabi%20Grand%20Prix",
-  "latestPublishedAt": "2026-12-09T11:45:00+01:00",
+  "latestPublishedAt": "2026-12-12T09:15:00+01:00",
   "model": "gemini-3.5-flash-lite",
-  "read": "The Abu Dhabi season finale concluded with Max Verstappen taking victory, while the stewards were busy issuing post-race time penalties for track limits to Lando Norris, Alexander Albon, Liam Lawson, and Lance Stroll. Meanwhile, McLaren faces an ongoing Right of Review hearing regarding Car 1 following the weekend's events.",
+  "read": "The Abu Dhabi Grand Prix concluded with final championship standings published after Max Verstappen took the final victory of the year. Stewards were kept busy during the race handling multiple five-second time penalties for track limits and collisions, alongside a formal McLaren right of review petition regarding a prior decision involving Car 1.",
   "readSource": "ai",
-  "readCoveredAt": "2026-12-09T11:45:00+01:00",
+  "readCoveredAt": "2026-12-12T09:15:00+01:00",
   "teams": [
     {
       "team": "McLaren Mastercard F1 Team",
       "flag": "penalty",
-      "note": "Lando Norris handed a five-second time penalty for leaving the track and gaining an advantage; team summoned for a Right of Review hearing."
+      "note": "Lando Norris received a five-second penalty for leaving the track and gained an advantage defending against George Russell, alongside a right of review petition."
     },
     {
       "team": "Atlassian Williams F1 Team",
       "flag": "penalty",
-      "note": "Alexander Albon received a five-second time penalty for track limits."
+      "note": "Alexander Albon received a five-second time penalty during the race for exceeding track limits multiple times."
     },
     {
       "team": "Visa Cash App Racing Bulls F1 Team",
       "flag": "penalty",
-      "note": "Liam Lawson picked up a five-second time penalty for exceeding track limits."
+      "note": "Liam Lawson picked up a five-second time penalty during the race after repeatedly exceeding track limits."
     },
     {
       "team": "Aston Martin Aramco F1 Team",
       "flag": "penalty",
-      "note": "Lance Stroll penalised five seconds for track limits."
+      "note": "Lance Stroll was handed a five-second time penalty during the race for leaving the track too many times."
     },
     {
       "team": "BWT Alpine F1 Team",
       "flag": "penalty",
-      "note": "Pierre Gasly received a five-second time penalty for a first-lap collision."
+      "note": "Pierre Gasly received a reduced five-second time penalty for causing a collision early in the race."
     }
   ],
   "documents": [
+    {
+      "id": "doc_67_-_2026_abu_dhai_grand_prix_-_decision_-_mclaren_right_of_review_document_62",
+      "doc": null,
+      "title": "<div class=\"field field-name-title-field field-type-text field-label-hidden\"><div class=\"field-items\"><div class=\"field-item even\">DOC 67 - Decision - McLaren Right of Review (Document 62)",
+      "url": "https://www.fia.com/system/files/documents/doc_67_-_2026_abu_dhai_grand_prix_-_decision_-_mclaren_right_of_review_document_62.pdf",
+      "publishedAt": "2026-12-12T09:15:00+01:00",
+      "publishedLabel": "12 Dec · 09:15",
+      "eventName": "Abu Dhabi Grand Prix",
+      "impact": "decision",
+      "team": "mclaren",
+      "teamLabel": "McLaren Mastercard F1 Team",
+      "drivers": [],
+      "headline": "Stewards review McLaren's formal petition regarding a prior decision",
+      "detail": "McLaren submitted a right of review petition regarding Document 62, prompting a hearing involving multiple Formula 1 teams and FIA officials. The review centers on newly discovered evidence from a non-broadcast 360-degree camera on Car 1.",
+      "significance": "medium",
+      "source": "ai"
+    },
     {
       "id": "doc_66_-_2026_abu_dhabi_grand_prix_-_summons_-_fia_-_right_of_review_document_62_",
       "doc": null,
@@ -1724,27 +1741,6 @@
       ],
       "headline": "Nico Hulkenberg fined for speeding in the pit lane",
       "detail": "Audi driver Nico Hulkenberg was fined €500 after exceeding the pit lane speed limit by 4.4 km/h during Free Practice 2.",
-      "significance": "low",
-      "source": "ai"
-    },
-    {
-      "id": "2026_qatar_grand_prix_-_free_practice_2_classification",
-      "doc": 21,
-      "title": "Free Practice 2 Classification",
-      "url": "https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_free_practice_2_classification.pdf",
-      "publishedAt": "2026-11-27T19:32:00+01:00",
-      "publishedLabel": "27 Nov · 19:32",
-      "eventName": "Qatar Grand Prix",
-      "impact": "result",
-      "team": "mclaren",
-      "teamLabel": "McLaren",
-      "drivers": [
-        "ANT",
-        "RUS",
-        "NOR"
-      ],
-      "headline": "Antonelli leads Mercedes one-two in Free Practice 2",
-      "detail": "Kimi Antonelli set the fastest time in FP2 with a 1:23.077, edging out teammate George Russell in second.",
       "significance": "low",
       "source": "ai"
     }
